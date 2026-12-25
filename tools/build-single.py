@@ -19,10 +19,10 @@ def js(rel):
     return (ROOT / rel).read_text(encoding='utf-8').replace('</script', '<\\/script')
 
 # bibliotecas
-for lib in ('qrcode.min.js', 'jspdf.umd.min.js'):
-    tag = f'<script src="vendor/{lib}"></script>'
+for lib in ('vendor/qrcode.min.js', 'vendor/jspdf.umd.min.js', 'app/nuvem.js'):
+    tag = f'<script src="{lib}"></script>'
     assert tag in html, tag
-    html = html.replace(tag, '<script>' + js('vendor/' + lib) + '</script>')
+    html = html.replace(tag, '<script>' + js(lib) + '</script>')
 # leitor de QR: carregado só quando a câmera abre
 html = html.replace('<script>\n\'use strict\';', '<script type="text/plain" id="jsqr-src">' + js('vendor/jsQR.min.js') + '</script>\n<script>\n\'use strict\';', 1)
 old = "const s=document.createElement('script');s.src='vendor/jsQR.min.js';"

@@ -1,0 +1,182 @@
+'use strict';
+/* Parte do Raio-X Limpeza que conversa com o servidor: contas, dados na nuvem, assinatura e financeiro.
+   Sem servidor (demonstração no GitHub Pages ou arquivo único), nada aqui aparece e o site segue como demonstração. */
+const NV=(()=>{
+ const st={demo:null,app:null,pub:null};            // os três conjuntos de dados que a página sabe mostrar
+ let kind='demo',sit=null,eu=null,versao=0,cod='',carregando=null,pag='',pubK='',pubErro='',abrindo=false;
+ const base=new Map(),fila=new Map();let enviando=false,avisou=false,espera=null;
+ const FK=()=>'rxlimpeza.fila.'+cod+'.'+((eu&&eu.pessoa)||'');
+ const brl=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+ const SIT={aberta:['Aguardando pagamento','warn'],aguardando:['Aguardando pagamento','warn'],paga:['Paga','ok'],ativa:['Ativa','ok'],teste:['Teste grátis','blue'],vencida:['Vencida','red'],atrasada:['Atrasada','red'],devolvendo:['Reembolso em andamento','warn'],estornada:['Reembolsada',''],contestada:['Contestada no cartão','red'],cancelada:['Cancelada','']};
+ const sitChip=s=>chip((SIT[s]||[s])[0],(SIT[s]||[])[1]);
+ const link=(u,t,c)=>/^https?:\/\//.test(u||'')?`<a class="${c||'btn sm'}" href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`:'';
+
+ async function api(rota,dados,metodo){
+  let r,j;try{r=await fetch('/api/'+rota,{method:metodo||(dados===undefined?'GET':'POST'),headers:{'Content-Type':'application/json','X-RXL':'1'},body:dados===undefined?undefined:JSON.stringify(dados),credentials:'same-origin'});j=await r.json()}
+  catch(e){throw Object.assign(new Error('Sem conexão com o servidor. Tente de novo em instantes.'),{status:0})}
+  if(!r.ok)throw Object.assign(new Error(j.erro||'Algo deu errado. Tente de novo.'),{status:r.status,pausado:!!j.pausado});return j}
+ async function situar(){sit=await api('situacao');eu=sit.eu;planos();return sit}
+
+ /* ---- dados na nuvem ---- */
+ const vazio=()=>({v:2,off:[],demo:false,touched:true,inicio:today(),cond:{nome:'',end:'',sind:''},cfg:{reqQR:false},pessoas:[],areas:[],ex:[],oc:[],sess:null});
+ const LISTA={pessoa:'pessoas',area:'areas',off:'off',ex:'ex',oc:'oc'};
+ function linhas(s){const m=new Map([['geral:geral',{cond:s.cond,cfg:s.cfg,inicio:s.inicio}]]);for(const t in LISTA)for(const o of s[LISTA[t]])m.set(t+':'+o.id,o);return m}
+ function por(s,t,id,j){const k=t+':'+id;
+  if(t==='geral'){if(j){s.cond=j.cond;s.cfg=j.cfg;s.inicio=j.inicio;base.set(k,JSON.stringify({cond:s.cond,cfg:s.cfg,inicio:s.inicio}))}return}
+  const l=s[LISTA[t]];if(!l)return;const i=l.findIndex(o=>o.id===id);
+  if(!j){if(i>=0)l.splice(i,1);base.delete(k);return}
+  if(i>=0)l[i]=j;else l.push(j);base.set(k,JSON.stringify(j))}
+ function aplicar(itens){let n=0;for(const x of itens){if(fila.has(x.t+':'+x.id))continue;const j=x.x?null:clean(x.j);if(!x.x&&base.get(x.t+':'+x.id)===JSON.stringify(j))continue;por(st.app,x.t,x.id,j);n++}return n}
+ function guardarFila(){try{if(fila.size)localStorage.setItem(FK(),JSON.stringify([...fila.values()]));else localStorage.removeItem(FK())}catch(e){}}
+ async function abrir(){const r=await api('dados?desde=0');cod=r.cod;base.clear();fila.clear();st.app=vazio();st.app.sess=eu.pessoa;aplicar(r.itens);versao=r.versao;
+  try{for(const x of JSON.parse(localStorage.getItem(FK())||'[]')){const j=x.x?null:clean(x.j);por(st.app,x.t,x.id,j);fila.set(x.t+':'+x.id,x.x?x:{t:x.t,id:x.id,j})}}catch(e){}
+  abrindo=false;if(fila.size)enviar()}
+ function salvar(){
+  if(kind==='pub'){const o=st.pub.oc.pop();if(o){const [c,a]=pubK.split('_');api(`publico/${c}/${encodeURIComponent(o.area||a)}/ocorrencia`,{tipo:o.tipo,desc:o.desc,fotos:o.fotos,por:(/^Morador \((.*)\)$/.exec(o.por)||[])[1]||''}).catch(e=>toast(e.message))}return}
+  const at=linhas(st.app);
+  for(const [k,o] of at){const s=JSON.stringify(o);if(base.get(k)!==s){const i=k.indexOf(':');fila.set(k,{t:k.slice(0,i),id:k.slice(i+1),j:JSON.parse(s)});base.set(k,s)}}
+  for(const k of [...base.keys()])if(!at.has(k)){const i=k.indexOf(':');fila.set(k,{t:k.slice(0,i),id:k.slice(i+1),x:1});base.delete(k)}
+  guardarFila();enviar()}
+ async function enviar(){if(enviando||!fila.size||!eu)return;enviando=true;clearTimeout(espera);
+  const lote=[];let tam=0;for(const x of fila.values()){const n=JSON.stringify(x).length;if(lote.length&&(tam+n>6e6||lote.length>=50))break;lote.push(x);tam+=n}
+  try{const r=await api('dados',{muda:lote});for(const x of lote){const k=x.t+':'+x.id;if(fila.get(k)===x)fila.delete(k)}aplicar(r.itens);guardarFila();avisou=false;enviando=false;if(fila.size)enviar()}
+  catch(e){enviando=false;
+   if(e.status===401||e.status===402){await recomecar();return}
+   if(e.status===0||e.status>=500){if(!avisou){toast('Sem conexão. O registro está guardado neste aparelho e será enviado sozinho.');avisou=true}espera=setTimeout(enviar,15000);return}
+   for(const x of lote)fila.delete(x.t+':'+x.id);guardarFila();toast(e.message);await abrir().catch(()=>{});render()}}
+ async function puxar(){if(!st.app||!eu||eu.dono||enviando||document.hidden)return;
+  try{const r=await api('dados?desde='+versao);const n=aplicar(r.itens);versao=r.versao;if(n&&kind==='app'){snap=null;if($('ov').hidden&&!ui.ex&&!ui.cf){const y=scrollY;render();scrollTo(0,y)}}}
+  catch(e){if(e.status===401||e.status===402)recomecar()}}
+ async function recomecar(){try{await situar()}catch(e){return}st.app=null;pag='';render()}
+
+ /* ---- qual tela e quais dados mostrar ---- */
+ const APP=['adm','eq','zl','exec','conf','qr'],MINHAS={entrar:entrarR,criar:criarR,conta:contaR,senha:senhaR,financeiro:finR};
+ function usar(k){kind=k;S=st[k];idx()}
+ function mostrar(html,titulo){$('site').hidden=true;$('snav').hidden=true;$('app').hidden=false;$('app').innerHTML=html;$('who').innerHTML=whoHTML();document.querySelectorAll('.modes a').forEach(a=>a.classList.remove('on'));document.title='Raio-X Limpeza · '+titulo}
+ const aviso=(t,p,extra)=>mostrar(`<div class="qp"><div class="card"><h2>${t}</h2><p>${p}</p>${extra||''}</div></div>`,t);
+ function telaPausa(){if(eu&&eu.responsavel){if(location.hash!=='#conta')location.replace('#conta');else{pag='';tela(route())}return}aviso('Serviço pausado','O uso do Raio-X Limpeza está pausado neste condomínio. Fale com o responsável.')}
+ /* Devolve true quando a tela já foi desenhada aqui. */
+ function tela(r){
+  if(MINHAS[r.m]&&sit){if(pag!==location.hash){pag=location.hash;MINHAS[r.m](r)}return true}
+  if(MINHAS[r.m]){if(carregando)aviso('Carregando','Um instante.');else aviso('Em breve','As contas ainda não estão abertas neste endereço.','<a class="btn" href="#site">Ver o site</a>');return true}
+  pag='';
+  if(!APP.includes(r.m)){usar('demo');return false}
+  if(carregando&&(r.cod||r.m!=='qr')){aviso('Carregando','Um instante.');return true}
+  if(r.m==='qr'&&r.cod&&!(eu&&!eu.dono&&eu.cod===r.cod)){
+   const k=r.cod+'_'+r.v;
+   if(pubK!==k){pubK=k;st.pub=null;pubErro='';aviso('Carregando','Um instante.');
+    api(`publico/${r.cod}/${encodeURIComponent(r.v)}`).then(x=>{if(pubK!==k)return;if(x.pausado)pubErro='pausa';else{const s=clean(x.estado);if(!validState(s))throw new Error('Não foi possível abrir esta área.');st.pub=s}render()}).catch(e=>{if(pubK===k){pubErro=e.message;render();pubK=''}});return true}
+   if(st.pub){usar('pub');return false}
+   if(pubErro==='pausa')aviso('Serviço pausado','O serviço está pausado neste local. Fale com o responsável.');else aviso(pubErro?'Não deu para abrir':'Carregando',esc(pubErro||'Um instante.'),pubErro?'<a class="btn" href="#site">Ir para o início</a>':'');return true}
+  if(!eu||eu.dono){usar('demo');return false}
+  if(!eu.acesso){telaPausa();return true}
+  if(!st.app){aviso('Carregando','Buscando os dados do condomínio.');if(!abrindo){abrindo=true;abrir().then(render,e=>{abrindo=false;if(e.status===401||e.status===402)recomecar();else aviso('Não deu para abrir',esc(e.message),'<button class="btn" data-act="nv-tentar">Tentar de novo</button>')})}return true}
+  usar('app');return false}
+ const casa=()=>eu.dono?'#financeiro':!eu.acesso&&eu.responsavel?'#conta':{admin:'#adm/painel',zelador:'#zl/conf',equipe:'#eq/hoje'}[eu.papel];
+
+ /* ---- formulários ---- */
+ const campo=(n,l,o={})=>`<label class="f w">${l}<input name="${n}" type="${o.t||'text'}" value="${esc(o.v||'')}"${o.req===false?'':' required'}${o.a?` autocomplete="${o.a}"`:''}${o.m?` inputmode="${o.m}"`:''}${o.p?` placeholder="${esc(o.p)}"`:''}${o.min?` minlength="${o.min}"`:''}></label>`;
+ const caixa=(t,sub,f)=>`<div class="main" style="max-width:720px;margin:0 auto"><div class="card"><h1 style="font-size:32px">${t}</h1>${sub?`<p class="mut">${sub}</p>`:''}${f}</div></div>`;
+ const pe=(b,extra)=>`<p class="nverr" role="alert" hidden></p><div class="acts">${extra||''}<button class="btn pri">${b}</button></div>`;
+ const enviarF={};
+ document.addEventListener('submit',async e=>{const f=e.target.closest('form[data-nv]');if(!f)return;e.preventDefault();const b=f.querySelector('.acts .btn.pri'),er=f.querySelector('.nverr');if(b.disabled)return;
+  const t=b.textContent;b.disabled=true;b.textContent='Um instante...';er.hidden=true;
+  try{await enviarF[f.dataset.nv](Object.fromEntries(new FormData(f)),f)}catch(x){er.textContent=x.message;er.hidden=false}finally{b.disabled=false;b.textContent=t}});
+ async function entrou(para){st.app=null;abrindo=false;pag='';await situar();const h=para||casa();if(location.hash===h)render();else location.hash=h}
+
+ function entrarR(r){
+  if(r.v){aviso('Entrando','Um instante.');api('entrar-link',{token:r.v}).then(()=>entrou()).catch(e=>aviso('Link inválido',esc(e.message),'<a class="btn" href="#entrar">Entrar com e-mail</a>'));return}
+  if(eu){location.replace(casa());return}
+  mostrar(caixa('Entrar','Para o responsável pela conta. Zelador e equipe entram pelo link que o responsável envia no WhatsApp.',`<form data-nv="entrar">${campo('email','E-mail',{t:'email',a:'username'})}${campo('senha','Senha',{t:'password',a:'current-password'})}${pe('Entrar')}</form><p class="mut" style="margin-top:14px;font-size:15px">Esqueceu a senha? Escreva para <a href="mailto:contato.educa.wl@gmail.com">contato.educa.wl@gmail.com</a> e enviamos um link para criar outra.${sit.cobranca==='central'?' Ainda não tem conta? <a href="#criar">Comece o teste grátis</a>.':''}</p>`),'Entrar')}
+ enviarF.entrar=async d=>{await api('entrar',d);await entrou()};
+ function senhaR(r){mostrar(caixa('Criar nova senha','Use pelo menos 8 caracteres.',`<form data-nv="senha"><input type="hidden" name="token" value="${esc(r.v)}">${campo('senha','Nova senha',{t:'password',a:'new-password',min:8})}${pe('Salvar senha')}</form>`),'Nova senha')}
+ enviarF.senha=async d=>{await api('nova-senha',d);toast('Senha trocada. Entre com a nova senha.');location.hash='#entrar'};
+
+ /* torres: a pessoa informa nome e unidades; o servidor decide faixa, desconto e valor */
+ const linhaT=(t,i)=>`<div class="row nvt"><label class="f" style="flex:2">Nome da torre<input name="tn" value="${esc(t.nome||'')}" placeholder="Torre ${i+1}" maxlength="60"></label><label class="f" style="flex:1">Unidades<input name="tu" type="number" min="1" max="5000" inputmode="numeric" required value="${esc(t.unidades||'')}"></label><button type="button" class="lk red" data-act="nv-tdel">Tirar</button></div>`;
+ const torresH=l=>`<fieldset class="w nvts"><legend>Torres</legend><div class="nvtl">${l.map(linhaT).join('')}</div><button type="button" class="btn sm" data-act="nv-tadd">Mais uma torre</button></fieldset><div class="infb nvtot" aria-live="polite">Informe as unidades de cada torre para ver o valor.</div>`;
+ const lerT=f=>[...f.querySelectorAll('.nvt')].map(x=>({nome:x.querySelector('[name=tn]').value.trim(),unidades:+x.querySelector('[name=tu]').value}));
+ let calcT=null;
+ function recalc(f){clearTimeout(calcT);calcT=setTimeout(async()=>{const b=f.querySelector('.nvtot');if(!b)return;const torres=lerT(f);if(!torres.length||torres.some(t=>!(t.unidades>0))){b.textContent='Informe as unidades de cada torre para ver o valor.';return}
+  try{const k=await api('calcular',{torres,tipo:(f.querySelector('[name=tipo]')||{}).value});b.innerHTML=`<b>${brl(k.valor)} por mês</b> · ${torres.length} torre${torres.length>1?'s':''}${k.pct?` · desconto de administradora de ${k.pct}% (${brl(k.desconto)})`:''}`}catch(e){b.textContent=e.message}},300)}
+ document.addEventListener('input',e=>{const f=e.target.closest('form[data-nv]');if(f&&f.querySelector('.nvtot')&&['tn','tu','tipo'].includes(e.target.name))recalc(f)});
+ const FORMA=`<label class="f w">Como prefere pagar<select name="forma"><option value="UNDEFINED">Escolher na hora: Pix, boleto ou cartão</option><option value="PIX">Pix</option><option value="BOLETO">Boleto</option><option value="CREDIT_CARD">Cartão de crédito</option></select></label>`;
+ const DOC=()=>campo('documento','CPF ou CNPJ',{m:'numeric',p:'Só números'})+`<p class="mut" style="font-size:14px;margin:-4px 0 12px">Exigido para emitir a cobrança e a nota. Não fica gravado neste site.</p>`;
+
+ function criarR(){
+  if(eu){location.replace(casa());return}
+  if(sit.cobranca!=='central'){aviso('Em breve','As assinaturas do Raio-X Limpeza ainda não estão abertas. Enquanto isso, veja a demonstração.','<a class="btn pri" href="#adm/painel" data-act="demo" data-id="adm">Ver a demonstração</a>');return}
+  mostrar(caixa('Comece com 7 dias grátis','Sem cartão agora. A primeira cobrança vence no fim do teste e você pode cancelar antes.',`<form data-nv="criar">${campo('nome','Seu nome completo',{a:'name'})}${campo('empresa','Nome do condomínio ou da administradora',{a:'organization'})}<label class="f w">Você é<select name="tipo"><option value="condominio">Síndico ou condomínio</option><option value="administradora">Administradora</option></select></label>${campo('email','E-mail',{t:'email',a:'email'})}${campo('telefone','Telefone ou WhatsApp',{t:'tel',a:'tel',req:false})}${campo('senha','Crie uma senha',{t:'password',a:'new-password',min:8})}${DOC()}${torresH([{}])}${FORMA}<p class="mut" style="font-size:14px">Ao continuar, você concorda com o <a href="#aviso-legal" target="_blank">aviso legal</a> e com a <a href="#privacidade" target="_blank">política de privacidade</a>.</p>${pe('Começar o teste grátis')}</form>`),'Criar conta')}
+ enviarF.criar=async(d,f)=>{const torres=lerT(f);await api('cadastro',{nome:d.nome,empresa:d.empresa,tipo:d.tipo,email:d.email,telefone:d.telefone,senha:d.senha,documento:d.documento});
+  try{await depois(await api('assinar',{documento:d.documento,torres,forma:d.forma}))}catch(e){await entrou('#conta');toast('Sua conta foi criada. '+e.message)}};
+ async function depois(r){if(r.acesso){await entrou(eu?'#conta':'#adm/painel');toast(r.teste_ate?`Teste grátis até ${br(r.teste_ate)}`:'Assinatura ativa')}else if(/^https?:/.test(r.link||'')){location.href=r.link}else{await entrou('#conta')}}
+ enviarF.assinar=async(d,f)=>depois(await api('assinar',{documento:d.documento,torres:lerT(f),forma:d.forma}));
+ enviarF.torres=async(d,f)=>{const r=await api('torres',{torres:lerT(f)});close();toast('Torres atualizadas. Novo valor: '+brl(r.valor)+' por mês');pag='';render()};
+
+ /* ---- minha assinatura ---- */
+ let conta=null;
+ async function contaR(r){
+  if(!eu){location.replace('#entrar');return}
+  if(!eu.responsavel){location.replace(casa());return}
+  const volta=r.v==='obrigado',h=location.hash;aviso('Minha assinatura','Carregando.');
+  try{conta=await api('conta'+(volta?'?conferir=1':''));if(conta.acesso!==eu.acesso){await situar();st.app=null}}catch(e){aviso('Minha assinatura',esc(e.message),'<button class="btn" data-act="nv-tentar">Tentar de novo</button>');return}
+  if(location.hash!==h)return;desenharConta(volta);
+  if(volta&&!conta.pedidos[0]?.pago_em){let n=0;const t=setInterval(async()=>{if(location.hash!==h||++n>12){clearInterval(t);return}try{const c=await api('conta?conferir=1');if(c.pedidos[0]?.pago_em){clearInterval(t);conta=c;await situar();st.app=null;desenharConta(true)}}catch(e){}},5000)}}
+ const nomeItem=i=>{const f=sit.faixas.find(x=>x.codigo===i.produto);return `${i.quantidade} × ${esc(f?f.nome:i.produto)}`};
+ function desenharConta(volta){const c=conta,a=c.pedidos.find(p=>p.id===c.atual),u=c.pedidos[0];
+  const topo=volta?(u&&u.pago_em?'<div class="okb2"><b>Pagamento confirmado.</b> Obrigado! O acesso já está liberado.</div>':'<div class="infb"><b>Esperando a confirmação do pagamento.</b> Pix e cartão costumam levar poucos minutos; boleto, até 2 dias úteis. Esta página se atualiza sozinha.</div>'):'';
+  const semAcesso=!c.acesso&&u?`<div class="redb2"><b>O uso está pausado.</b> Seus registros, fotos e áreas estão guardados e voltam inteiros assim que o pagamento for confirmado.</div>`:'';
+  const dev=c.pedidos.filter(p=>p.estorno_link).map(p=>`<div class="warnb"><b>Falta um passo para o seu reembolso.</b> Como o pagamento foi por boleto, informe a conta bancária que vai receber o dinheiro.<div style="margin-top:10px">${link(p.estorno_link,'Informar a conta para o reembolso','btn pri')}</div></div>`).join('');
+  const atual=a?`<div class="card"><div class="phd" style="margin:0 0 8px"><h2 style="margin:0">${esc(c.empresa)}</h2>${sitChip(a.situacao)}</div><ul class="pxr">${c.torres.map(t=>`<li><span>${esc(t.nome)} · ${t.unidades} unidades</span></li>`).join('')}<li class="t"><span>Total por mês</span><em>${brl(a.valor)}</em></li></ul>
+   ${a.teste_ate&&a.situacao==='teste'?`<p>Teste grátis até <b>${br(a.teste_ate)}</b>. Se não quiser continuar, cancele até essa data e nada é cobrado.</p>`:''}${a.vencimento&&a.link?`<p>Próximo vencimento: <b>${br(a.vencimento)}</b></p>`:a.acesso_ate?`<p>Período pago até <b>${br(a.acesso_ate)}</b></p>`:''}
+   <div class="row">${a.link?link(a.link,'Pagar agora','btn pri'):''}${c.aberta?'<button class="btn" data-act="nv-torres">Mudar torres</button>':''}${a.devolvivel?`<button class="btn ghost" data-act="nv-dev" data-id="${a.id}">Pedir reembolso</button>`:''}<button class="lk red" data-act="nv-canc" data-id="${a.id}">Cancelar assinatura</button></div></div>`
+   :!c.aberta?'<div class="card"><h2>Assinatura</h2><p>Em breve. As assinaturas ainda não estão abertas.</p></div>'
+   :`<div class="card"><h2>${u?'Assinar de novo':'Ative a sua assinatura'}</h2><p class="mut">${c.teste_usado?'O teste grátis já foi usado, então o acesso é liberado assim que o pagamento for confirmado.':'7 dias grátis, sem cartão. A primeira cobrança vence no fim do teste.'}</p><form data-nv="assinar">${DOC()}${torresH(c.torres.length?c.torres:[{}])}${FORMA}${pe(c.teste_usado?'Ir para o pagamento':'Começar o teste grátis')}</form></div>`;
+  const hist=c.pedidos.length?`<div class="card"><h2>Compras</h2><table class="stack"><thead><tr><th>Data</th><th>Assinatura</th><th>Valor</th><th>Situação</th><th></th></tr></thead><tbody>${c.pedidos.map(p=>`<tr><td>${new Date(p.criado).toLocaleDateString('pt-BR')}</td><td>${p.itens.map(nomeItem).join('<br>')}<br><small>CPF ou CNPJ final ${esc(p.doc_final)}</small></td><td>${brl(p.valor)}</td><td>${sitChip(p.situacao)}${p.acesso&&p.acesso_ate&&p.situacao==='cancelada'?`<br><small>acesso até ${br(p.acesso_ate)}</small>`:''}${p.pago_em?`<br><small>pago em ${br(p.pago_em)}</small>`:''}</td><td>${p.link?link(p.link,'Pagar'):''} ${link(p.nota_fiscal,'Nota fiscal','btn sm ghost')} ${p.devolvivel&&p.id!==c.atual?`<button class="btn sm ghost" data-act="nv-dev" data-id="${p.id}">Pedir reembolso</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'';
+  mostrar(`<div class="main" style="max-width:900px;margin:0 auto"><div class="phd"><h1>Minha assinatura</h1>${c.acesso?'<a class="btn" href="#adm/painel">Abrir o painel</a>':''}</div>${topo}${semAcesso}${dev}${atual}${hist}</div>`,'Minha assinatura');
+  const f=document.querySelector('form[data-nv=assinar]');if(f)recalc(f)}
+ function perguntar(titulo,texto,botao,fn){modal(titulo,`<p>${texto}</p><form data-nv="confirma"><p class="nverr" role="alert" hidden></p><div class="acts"><button type="button" class="btn ghost" data-act="close">Voltar</button><button class="btn pri">${botao}</button></div></form>`);enviarF.confirma=async()=>{await fn();close();await situar();st.app=null;pag='';render()}}
+
+ /* ---- financeiro (administração do site) ---- */
+ const fin={mes:'',f:{situacao:'',email:'',referencia:'',de:'',ate:'',pagina:1}};
+ function finR(){if(!eu){location.replace('#entrar');return}if(!eu.dono){location.replace(casa());return}fin.mes=fin.mes||today().slice(0,7);
+  mostrar(`<div class="main" style="max-width:1200px;margin:0 auto"><div class="phd"><h1>Financeiro</h1><label class="mut" style="font-size:14px">Mês<input type="month" id="nvmes" value="${fin.mes}"></label></div><div id="nvkpi" class="kpis"></div><div class="card"><h2>Vendas</h2><form data-nv="filtro" class="flt"><label>Situação<select name="situacao"><option value="">Todas</option>${Object.entries(SIT).map(([k,v])=>`<option value="${k}">${v[0]}${k==='aberta'?' (compra)':k==='aguardando'?' (assinatura)':''}</option>`).join('')}</select></label><label>E-mail<input name="email" type="email"></label><label>Pedido<input name="referencia"></label><label>De<input name="de" type="date"></label><label>Até<input name="ate" type="date"></label><p class="nverr" role="alert" hidden></p><div class="acts" style="margin:0"><button class="btn pri sm">Filtrar</button></div></form><div id="nvven" style="margin-top:14px"></div></div><div class="g2"><div class="card" id="nvlig"></div><div class="card"><h2>Senha de cliente</h2><p class="mut">Gera um link, válido por 2 dias, para o cliente criar outra senha.</p><form data-nv="novasenha">${campo('email','E-mail do cliente',{t:'email'})}${pe('Gerar link')}</form><p id="nvsenha" style="overflow-wrap:anywhere"></p></div></div></div>`,'Financeiro');
+  $('nvmes').onchange=e=>{fin.mes=e.target.value;kpis()};kpis();vendas();ligacao()}
+ async function kpis(){const b=$('nvkpi');try{const r=await api('admin/resumo?mes='+fin.mes);if($('nvkpi'))b.innerHTML=[['ok',brl(r.recebido),'recebido no mês'],['',brl(r.depois_das_taxas),'depois das taxas'],['blue',brl(r.a_receber),'a receber'],[r.vencido?'red':'',brl(r.vencido),'vencido'],['',brl(r.estornado),'estornado'],['ok',r.assinantes_com_acesso,'assinantes com acesso']].map(([k,n,l])=>`<div class="kpi ${k}"><b style="font-size:26px">${esc(n)}</b>${l}</div>`).join('')}catch(e){b.innerHTML=`<p class="mut">${esc(e.message)}</p>`}}
+ async function vendas(){const b=$('nvven');b.innerHTML='<p class="mut">Carregando.</p>';const p=new URLSearchParams(Object.entries(fin.f).filter(x=>x[1]));
+  try{const r=await api('admin/vendas?'+p);b.innerHTML=r.vendas.length?`<table class="stack"><thead><tr><th>Cliente</th><th>Produto</th><th>Valor</th><th>Situação</th><th>Acesso</th><th></th></tr></thead><tbody>${r.vendas.map(v=>{const fim=['cancelada','estornada','devolvendo'].includes(v.situacao),pagoJa=['paga','ativa'].includes(v.situacao);return `<tr><td><b>${esc(v.cliente)}</b><br><small>${esc(v.email)}<br>${esc(v.referencia)}</small></td><td>${(v.itens||[]).length?v.itens.map(i=>`${esc(i.quantidade)} × ${esc(i.nome)}`).join('<br>'):esc(v.descricao)}</td><td>${brl(v.valor)}</td><td>${sitChip(v.situacao)}${v.pago_em?`<br><small>pago em ${br(v.pago_em)}</small>`:v.vencimento?`<br><small>vence em ${br(v.vencimento)}</small>`:''}</td><td>${v.acesso?chip('Liberado','ok'):chip('Sem acesso','')}${v.acesso&&v.acesso_ate?`<br><small>até ${br(v.acesso_ate)}</small>`:''}</td><td><div class="row">${link(v.link,'Pagamento','btn sm ghost')}${link(v.nota_fiscal,'Nota','btn sm ghost')}${!fim&&(v.tipo==='assinatura'||!pagoJa)?`<button class="btn sm ghost" data-act="nv-acanc" data-id="${esc(v.codigo)}">Cancelar</button>`:''}${pagoJa?`<button class="btn sm ghost" data-act="nv-aest" data-id="${esc(v.codigo)}">Estornar</button>`:''}</div></td></tr>`}).join('')}</tbody></table><div class="row" style="margin-top:12px"><small>${r.total} venda(s) · página ${r.pagina} de ${Math.max(1,r.paginas)}</small>${r.pagina>1?'<button class="btn sm ghost" data-act="nv-pag" data-id="-1">Anterior</button>':''}${r.pagina<r.paginas?'<button class="btn sm ghost" data-act="nv-pag" data-id="1">Próxima</button>':''}</div>`:'<p class="empty">Nenhuma venda com esse filtro.</p>'}catch(e){b.innerHTML=`<p class="mut">${esc(e.message)}</p>`}}
+ async function ligacao(){const b=$('nvlig');try{const r=await api('admin/ligacao');b.innerHTML=`<h2>Ligação com a WL Central</h2><ul class="al"><li class="${r.central?'ok':'red'}">${r.central?`Ligada como ${esc(r.central.site)}`:esc(r.erro)}${r.central?`<small>ambiente: ${esc(r.central.ambiente)} · cobrança ${r.central.cobranca_pronta?'pronta':'ainda não pronta'}</small>`:''}</li><li class="${r.aberta?'ok':''}">Venda no site: ${r.aberta?'aberta':'fechada (mostra "Em breve")'}</li></ul><p class="mut" style="overflow-wrap:anywhere">Endereço dos avisos: <b>${esc(r.aviso)}</b></p><table class="stack"><thead><tr><th>Código</th><th>Produto</th><th>Preço</th></tr></thead><tbody>${r.produtos.map(p=>`<tr><td>${esc(p.codigo)}</td><td>${esc(p.nome)}</td><td>${brl(p.valor)}</td></tr>`).join('')}</tbody></table><button class="btn sm" data-act="nv-prod">Enviar produtos à central</button>`}catch(e){b.innerHTML=`<p>${esc(e.message)}</p>`}}
+ enviarF.filtro=async d=>{Object.assign(fin.f,d,{pagina:1});await vendas()};
+ enviarF.novasenha=async d=>{const r=await api('admin/nova-senha',d);$('nvsenha').innerHTML=`<b>Envie este link ao cliente:</b><br>${esc(r.link)}`};
+
+ /* ---- botões ---- */
+ const acoes={
+  'nv-tentar'(){pag='';render()},
+  'nv-tadd'(x,el){const f=el.closest('form'),l=f.querySelector('.nvtl');l.insertAdjacentHTML('beforeend',linhaT({},l.children.length));recalc(f)},
+  'nv-tdel'(x,el){const f=el.closest('form');if(f.querySelectorAll('.nvt').length<2)return toast('Precisa ter pelo menos uma torre.');el.closest('.nvt').remove();recalc(f)},
+  'nv-torres'(){modal('Mudar torres',`<p class="mut">O valor novo entra na cobrança em aberto e nas próximas, sem cobrança proporcional.</p><form data-nv="torres">${torresH(conta.torres)}<input type="hidden" name="tipo" value="${esc(conta.tipo)}">${pe('Salvar torres','<button type="button" class="btn ghost" data-act="close">Voltar</button>')}</form>`);recalc(document.querySelector('form[data-nv=torres]'))},
+  'nv-canc'(id){const p=conta.pedidos.find(x=>x.id===+id);perguntar('Cancelar assinatura',p.pago_em?`Você continua usando até ${br(p.acesso_ate)}, fim do período já pago. Depois o acesso para, sem apagar os seus dados.`:'O acesso para agora e nada mais é cobrado. Os seus dados ficam guardados.','Cancelar assinatura',()=>api(`pedidos/${+id}/cancelar`,{}))},
+  'nv-dev'(id){perguntar('Pedir reembolso','A assinatura é encerrada, o acesso para agora e o valor pago é devolvido. Os seus dados ficam guardados.','Pedir reembolso',()=>api(`pedidos/${+id}/devolver`,{}))},
+  'nv-acanc'(id){perguntar('Cancelar venda','A cobrança em aberto é cancelada. Em assinatura já paga, o cliente usa até o fim do período.','Cancelar venda',()=>api(`admin/vendas/${encodeURIComponent(id)}/cancelar`,{}))},
+  'nv-aest'(id){perguntar('Estornar venda','O dinheiro volta para o cliente e o acesso é cortado. Vale até 7 dias depois do pagamento; depois disso, use a WL Central.','Estornar',()=>api(`admin/vendas/${encodeURIComponent(id)}/estornar`,{}))},
+  'nv-pag'(d){fin.f.pagina=Math.max(1,fin.f.pagina+ +d);vendas()},
+  async 'nv-prod'(){try{const r=await api('admin/produtos',{});toast(`${r.gravados} produtos enviados`)}catch(e){toast(e.message)}},
+  async 'nv-link'(id){const p=S.pessoas.find(x=>x.id===id);try{if(fila.size)await enviar();const r=await api('acessos',{pessoa:id});const t=`Olá, ${first(p.nome)}! Este é o seu acesso ao Raio-X Limpeza. Abra no seu celular: ${r.link}`;
+   modal('Link de acesso de '+p.nome,`<p>Envie este link só para ${esc(first(p.nome))}. Ele vale por 7 dias para entrar, e o celular continua conectado depois. Um link novo desconecta os aparelhos anteriores.</p><p style="overflow-wrap:anywhere"><b>${esc(r.link)}</b></p><div class="acts"><button class="btn" data-act="copy" data-id="${esc(r.link)}">Copiar</button><a class="btn pri" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(t)}">Enviar no WhatsApp</a></div>`)}catch(e){toast(e.message)}}
+ };
+ async function sair(){if(fila.size)await enviar();if(fila.size){toast('Há registros esperando conexão para enviar. Tente sair de novo quando a internet voltar.');return}try{await api('sair',{})}catch(e){toast(e.message);return}eu=null;if(sit)sit.eu=null;st.app=null;cod='';pag='';ui.ex=null;ui.cf=null;location.hash='#site';render()}
+
+ /* ---- site ---- */
+ function planos(){const aberta=sit&&sit.cobranca==='central';document.querySelectorAll('[data-plano]').forEach(b=>{b.textContent=aberta?'Começar 7 dias grátis':'Assinatura em breve';if(aberta){b.href='#criar';b.removeAttribute('aria-disabled')}else{b.removeAttribute('href');b.setAttribute('aria-disabled','true')}})}
+ function quem(){ // canto do topo; null deixa a página usar o texto da demonstração
+  if(eu)return `${eu.dono?'<a class="btn sm" href="#financeiro">Financeiro</a>':`<span class="av" style="width:30px;height:30px;font-size:12px">${esc(ini(eu.nome))}</span><span>${esc(first(eu.nome))}</span>${eu.responsavel?'<a class="lk" href="#conta">Assinatura</a>':''}`}<button type="button" class="lk" data-act="logout">Sair</button>`;
+  return sit&&!(kind==='demo'&&st.demo&&S===st.demo&&S.sess)?'<a class="btn sm" href="#entrar">Entrar</a>':null}
+ /* Liga tudo. Enquanto o servidor não responde, a página de apresentação já aparece. */
+ function iniciar(primeira){st.demo=S;Object.assign(A,acoes);
+  const r=route();if(r.m==='qr'&&r.cod&&primeira)ui.viaQR=r.v;
+  if(!/^https?:$/.test(location.protocol))return;
+  carregando=Promise.race([situar(),new Promise((_,no)=>setTimeout(()=>no(new Error('tempo')),8000))]).catch(()=>{sit=null;eu=null}).then(()=>{carregando=null;pag='';render()});
+  setInterval(puxar,30000);window.addEventListener('online',enviar);document.addEventListener('visibilitychange',()=>{if(!document.hidden){enviar();puxar()}})}
+ return {tela,iniciar,salvar,sair,quem,get kind(){return kind},get eu(){return eu},get cod(){return cod},guardar(){st[kind]=S},
+  prefixo:()=>kind==='app'?cod+'_':''}
+})();

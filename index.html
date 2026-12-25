@@ -476,6 +476,10 @@ body{background:var(--bg)}
 .f3av p,.f3inst p{max-width:none!important;margin-left:auto;margin-right:auto}
 .f3inst{display:block!important}
 .ft3 .in{padding-left:clamp(20px,5vw,40px);padding-right:clamp(20px,5vw,40px)}
+form[data-nv]:not(.flt) label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:500;margin:0 0 12px}form[data-nv] fieldset{border:1px solid var(--line);border-radius:6px;padding:12px}
+@media(min-width:1000px) and (max-width:1340px){.snav{gap:0}.snav a{padding:8px 6px;font-size:14px}.top .modes a{padding-left:9px;padding-right:9px}}
+.nverr{color:var(--red);font-weight:600}.nvt{align-items:flex-end;margin-bottom:8px}.nvts{margin:0 0 12px}.nvts .f{margin:0}
+a[aria-disabled=true]{opacity:.65;cursor:default}
 /* enquadramento: não cortar cabeças */
 [style*="background-image"]{background-position:center 18%!important}
 .ambs img,.amb2 img,.qrph img{object-position:50% 18%!important}.who4 img{object-position:50% 18%}
@@ -586,9 +590,9 @@ body{background:var(--bg)}
     <div class="in">
       <div class="sh2"><div><span class="tagy">Planos</span><h2>Preço por torre, sem surpresa</h2><p>Todo cliente recebe o Raio-X Limpeza inteiro, sem módulos à parte. A assinatura é mensal e cobrada por torre, conforme o número de unidades de cada uma.</p></div></div>
       <div class="plans">
-        <article><b>Até 100 unidades</b><small>por torre</small><p class="pv">R$ 69,90<span>/mês por torre</span></p><p class="mut">Plataforma completa</p><a class="btn pri wide" href="#adm/painel" data-act="demo" data-id="adm">Ver a demonstração</a></article>
-        <article class="hl"><b>De 101 a 200 unidades</b><small>por torre</small><p class="pv">R$ 99,90<span>/mês por torre</span></p><p class="mut">Plataforma completa</p><a class="btn pri wide" href="#adm/painel" data-act="demo" data-id="adm">Ver a demonstração</a></article>
-        <article><b>Acima de 200 unidades</b><small>por torre</small><p class="pv">R$ 129,90<span>/mês por torre</span></p><p class="mut">Plataforma completa</p><a class="btn pri wide" href="#adm/painel" data-act="demo" data-id="adm">Ver a demonstração</a></article>
+        <article><b>Até 100 unidades</b><small>por torre</small><p class="pv">R$ 69,90<span>/mês por torre</span></p><p class="mut">Plataforma completa</p><a class="btn pri wide" data-plano aria-disabled="true">Assinatura em breve</a><a class="btn wide" style="margin-top:8px" href="#adm/painel" data-act="demo" data-id="adm">Ver a demonstração</a></article>
+        <article class="hl"><b>De 101 a 200 unidades</b><small>por torre</small><p class="pv">R$ 99,90<span>/mês por torre</span></p><p class="mut">Plataforma completa</p><a class="btn pri wide" data-plano aria-disabled="true">Assinatura em breve</a><a class="btn wide" style="margin-top:8px" href="#adm/painel" data-act="demo" data-id="adm">Ver a demonstração</a></article>
+        <article><b>Acima de 200 unidades</b><small>por torre</small><p class="pv">R$ 129,90<span>/mês por torre</span></p><p class="mut">Plataforma completa</p><a class="btn pri wide" data-plano aria-disabled="true">Assinatura em breve</a><a class="btn wide" style="margin-top:8px" href="#adm/painel" data-act="demo" data-id="adm">Ver a demonstração</a></article>
       </div>
       <div class="g3" style="margin-top:18px">
         <div class="card"><h3>Incluído em todos os planos</h3><ul class="inc"><li>Ambientes ligados conforme o condomínio, com QR Code em cada um</li><li>App da equipe com checklist e fotos de antes e depois</li><li>App do zelador para conferir, aprovar ou mandar refazer</li><li>Página do QR para o morador ver a última limpeza e avisar problemas</li><li>Índice de limpeza de 0 a 100 por ambiente, pessoa e período</li><li>Relatórios com fotos em PDF e planilha dos registros</li><li>Etiquetas de QR Code prontas para imprimir</li><li>Acessos para síndico, zelador e equipe</li></ul></div>
@@ -607,7 +611,7 @@ body{background:var(--bg)}
       <details><summary>Qual a diferença para o Raio-X Predial?</summary><p>O Raio-X Predial cuida da manutenção do prédio: equipamentos, laudos, tratamento da água da piscina, caixa d'água, dedetização, jardinagem e lixeiras. O Raio-X Limpeza cuida só da faxina das áreas comuns. Um não repete o outro.</p></details>
       <details><summary>E se o condomínio não tiver sauna, academia ou salão de jogos?</summary><p>O administrador liga apenas os ambientes que existem. O que estiver desligado não aparece no app, no painel nem nos relatórios. Dá para ligar depois, a qualquer momento.</p></details>
       <details><summary>Serve para empresa de limpeza terceirizada?</summary><p>Sim. A empresa contratada entra como responsável pelas rotinas e o síndico acompanha a qualidade pelo índice de limpeza.</p></details>
-      <details><summary>Esta versão já guarda os dados na nuvem?</summary><p>Ainda não. Este é um protótipo: os dados ficam salvos no navegador do aparelho em uso. Na versão final, todos os aparelhos compartilham os mesmos dados.</p></details>
+      <details><summary>Os dados ficam na nuvem?</summary><p>A demonstração guarda tudo só no navegador do aparelho em uso. Para quem assina, os dados ficam no servidor e todos os aparelhos do condomínio mostram as mesmas informações.</p></details>
     </div>
   </section>
   <section class="band ctab"><div class="in split"><div><h2 style="font-size:clamp(26px,3vw,38px);font-weight:600;margin:0">Veja o raio-x da limpeza funcionando</h2><p style="margin:8px 0 0">Demonstração com um condomínio fictício, salva só neste navegador.</p></div><div class="row"><a class="btn dk" href="#adm/painel" data-act="demo" data-id="adm">Abrir o painel</a><a class="btn" href="#eq/hoje" data-act="demo" data-id="p1">App da equipe</a></div></div></section>
@@ -620,7 +624,7 @@ body{background:var(--bg)}
     </div>
     <div class="in">
       <details class="f3av" id="aviso-legal" open><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4-3 7-7 9c-4-2-7-5-7-9V6z"/><path d="M9 12l2 2l4-4"/></svg><b>Aviso legal e responsabilidade</b><i class="f3chev" aria-hidden="true"></i></summary><div class="f3avt"><p>O Raio-X Limpeza é uma plataforma tecnológica para planejar, registrar, conferir e acompanhar a faxina e a conservação das áreas comuns de condomínios. Checklists, índices, alertas e relatórios têm caráter gerencial e servem de apoio à administração. A execução dos serviços deve seguir as instruções dos fabricantes dos produtos e equipamentos, as normas de segurança do trabalho e a legislação vigente.</p><p>A WL Educação, Tecnologia e Inovação Ltda fornece somente o software. Não presta serviços de limpeza nem contrata funcionários; a equipe própria ou a empresa terceirizada é contratada pelo condomínio. Manutenção de equipamentos, tratamento da água da piscina e demais serviços técnicos ficam no Raio-X Predial ou com profissionais habilitados.</p></div></details>
-      <details class="f3av" id="privacidade"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><b>Privacidade e LGPD</b><i class="f3chev" aria-hidden="true"></i></summary><div class="f3avt"><p>As fotos e os registros de serviço são usados apenas para a gestão da limpeza do condomínio. Cada pessoa acessa só o que o seu perfil permite, e o condomínio pode exportar ou apagar os registros quando quiser. A equipe deve ser informada de que os registros incluem nome, horário e fotos do local.</p></div></details>
+      <details class="f3av" id="privacidade"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><b>Privacidade e LGPD</b><i class="f3chev" aria-hidden="true"></i></summary><div class="f3avt"><p>As fotos e os registros de serviço são usados apenas para a gestão da limpeza do condomínio. Cada pessoa acessa só o que o seu perfil permite, e o condomínio pode baixar uma cópia ou pedir a exclusão dos registros quando quiser, pelo e-mail contato.educa.wl@gmail.com. A equipe deve ser informada de que os registros incluem nome, horário e fotos do local. Quem lê o QR Code sem entrar vê apenas o serviço, o horário e o primeiro nome de quem fez.</p><p><b>Dados da assinatura.</b> Para cobrar e emitir a nota, o nome, o CPF ou CNPJ, o e-mail e o telefone de quem assina são enviados à WL Educação, Tecnologia e Inovação Ltda e ao Asaas, que processa o pagamento. Este site não grava o CPF ou CNPJ: guarda só os 2 últimos números e um código embaralhado, usado para reconhecer quem já usou o teste grátis. Os dados do cartão são digitados na página do Asaas e não passam por aqui.</p><p><b>Assinatura, cancelamento e reembolso.</b> A assinatura é mensal, por torre, com 7 dias grátis para quem assina pela primeira vez. O cancelamento pode ser feito a qualquer momento em Minha assinatura e o acesso continua até o fim do período já pago. O reembolso pode ser pedido em até 7 dias depois do primeiro pagamento. Com a assinatura parada, o uso é pausado e os registros ficam guardados.</p></div></details>
     </div>
     <div class="f3bar"><div class="in f3inst"><p><b class="f3nm">RAIO-X LIMPEZA</b> — Inteligência aplicada à limpeza do condomínio</p><p>Uma plataforma desenvolvida e mantida pela <b>WL Educação, Tecnologia e Inovação Ltda.</b></p><p>CNPJ: 70.294.051/0001-59</p><p>Empresa brasileira de educação, editoração e tecnologia.</p><p class="f3ct">Rua Bolívia, 88, Jardim América, Tupã/SP, <span style="white-space:nowrap">CEP 17605-310</span> · <a href="mailto:contato.educa.wl@gmail.com">contato.educa.wl@gmail.com</a></p><p class="f3cp">© 2026 WL Educação, Tecnologia e Inovação Ltda. Todos os direitos reservados · Telas e dados do painel são ilustrativos.</p></div></div>
   </footer>
@@ -632,6 +636,7 @@ body{background:var(--bg)}
 <input type="file" id="fimp" accept="application/json" hidden>
 <script src="vendor/qrcode.min.js"></script>
 <script src="vendor/jspdf.umd.min.js"></script>
+<script src="app/nuvem.js"></script>
 <script>
 'use strict';
 /* ---------- utilidades ---------- */
@@ -653,7 +658,7 @@ const first=n=>String(n||'').split(/[\s·]+/)[0];
 const lst=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' e '+a[a.length-1];
 const longDate=s=>new Date(s+'T12:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
 const BASE=()=>location.href.split('#')[0];
-const qrURL=a=>BASE()+'#qr/'+a.id;
+const qrURL=a=>BASE()+'#qr/'+NV.prefixo()+a.id;
 const RIMG=p=>(typeof IMG!=='undefined'&&IMG[p])||p;
 
 /* ---------- categorias, status ---------- */
@@ -773,7 +778,7 @@ const TIME_KEYS=new Set(['ini','fim','hora','prazo']);
 const DATE_KEYS=new Set(['data','inicio','seedDay']);
 const ENUM_KEYS=new Set(['st','papel','cat','t']);
 const IMG_LIST_KEYS=new Set(['antes','depois','fotos']);
-const okImg=v=>typeof v==='string'&&(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v)||/^img\/[\w-]+\.(jpg|jpeg|png|webp)$/.test(v));
+const okImg=v=>typeof v==='string'&&(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v)||/^img\/[\w-]+\.(jpg|jpeg|png|webp)$/.test(v)||/^fotos\/[0-9a-f]{32}\.(jpg|png|webp)$/.test(v));
 function clean(v,key,depth=0){
  if(depth>12)return null;
  if(Array.isArray(v)){if(IMG_LIST_KEYS.has(key))return v.filter(okImg).slice(0,8);if(key==='horas')return v.map(x=>String(x).replace(/[^\d:]/g,'').slice(0,5));return v.slice(0,50000).map(x=>clean(x,'',depth+1))}
@@ -790,7 +795,7 @@ function clean(v,key,depth=0){
  return null}
 function validState(s){return s&&typeof s==='object'&&s.v===2&&Array.isArray(s.areas)&&Array.isArray(s.pessoas)&&Array.isArray(s.ex)&&Array.isArray(s.oc)&&s.cond&&typeof s.cond==='object'&&s.areas.every(a=>a&&Array.isArray(a.rots)&&a.rots.every(r=>r&&r.f&&Array.isArray(r.itens)))}
 function load(){try{const s=clean(JSON.parse(localStorage.getItem(KEY)));if(validState(s)){s.off=Array.isArray(s.off)?s.off:[];return s}}catch(e){}return null}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('O navegador não tem mais espaço para salvar fotos. Exporte um backup e apague registros antigos.')}}
+function save(){NV.guardar();if(NV.kind!=='demo'){NV.salvar();return}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('O navegador não tem mais espaço para salvar fotos. Exporte um backup e apague registros antigos.')}}
 function commit(){S.touched=true;save();render()}
 function idx(){EX=new Map();for(const e of S.ex){const l=EX.get(e.k);if(!l||e.ts>l.ts)EX.set(e.k,e)}}
 const me=()=>S.sess&&S.pessoas.find(p=>p.id===S.sess);
@@ -841,9 +846,9 @@ function del(msg,fn){snap=JSON.stringify(S);fn();commit();toast(msg,true)}
 const PAP={admin:'Síndico / administração',zelador:'Zelador',equipe:'Equipe de limpeza'};
 const MODE_PAP={adm:'admin',eq:'equipe',zl:'zelador'};
 const MODE_HOME={adm:'#adm/painel',eq:'#eq/hoje',zl:'#zl/conf'};
-function loginCard(mode,next){const pap=MODE_PAP[mode];const ps=S.pessoas.filter(p=>!pap||p.papel===pap);
+function loginCard(mode,next){if(NV.kind==='app')return `<div class="qp"><div class="card"><h2>Esta parte não é do seu acesso</h2><p>O seu acesso é de ${esc(PAP[me()?me().papel:'']||'consulta')}.</p><a class="btn pri" href="${me()?MODE_HOME[{admin:'adm',zelador:'zl',equipe:'eq'}[me().papel]]:'#site'}">Voltar para o meu app</a></div></div>`;const pap=MODE_PAP[mode];const ps=S.pessoas.filter(p=>!pap||p.papel===pap);
  return `<div class="${mode==='adm'?'main':'zel'}" style="max-width:560px;margin:0 auto"><div class="card"><h2>Entrar como ${esc(PAP[pap]||'')}</h2><p class="mut">Nesta demonstração não há senha. Escolha quem vai usar.</p><div class="lgpick">${ps.map(p=>`<button type="button" data-act="login" data-id="${esc(p.id)}" data-next="${esc(next||MODE_HOME[mode])}"><span class="av">${esc(ini(p.nome))}</span><span style="flex:1"><b>${esc(p.nome)}</b><small>${esc(p.func||PAP[p.papel])}</small></span></button>`).join('')||'<p class="empty">Ninguém cadastrado com essa função.</p>'}</div></div></div>`}
-function whoHTML(){const p=me();return p?`<span class="av" style="width:30px;height:30px;font-size:12px">${esc(ini(p.nome))}</span><span style="max-width:14em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(first(p.nome))}</span><button type="button" class="lk" data-act="logout">Sair</button>`:''}
+function whoHTML(){const nv=NV.quem();if(nv!=null)return nv;const p=me();return p?`<span class="av" style="width:30px;height:30px;font-size:12px">${esc(ini(p.nome))}</span><span style="max-width:14em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(first(p.nome))}</span><button type="button" class="lk" data-act="logout">Sair</button>`:''}
 
 /* ---------- SVGs ---------- */
 const IC={hoje:'<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>',qr:'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2M14 18h2M18 18h2v2"/>',oc:'<path d="M12 3l9 16H3zM12 10v4M12 17v.5"/>',hist:'<path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4M12 8v4l3 2"/>',conf:'<path d="M5 12l4 4l10-10"/>',rel:'<path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3"/>',area:'<path d="M3 21V8l9-5l9 5v13M9 21v-6h6v6"/>'};
@@ -853,8 +858,8 @@ function gauge(v,label){const p=v==null?0:v/100;const a=Math.PI*(1-p);const x=60
 function qrSVG(text){try{const q=qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(e){return '<p class="mut">QR indisponível</p>'}}
 
 /* ---------- roteamento ---------- */
-function route(){const h=decodeURIComponent(location.hash.slice(1)||'site');const [m,...rest]=h.split('/');return {m,v:rest[0]||'',arg:rest.slice(1).join('/')}}
-function render(){idx();const r=route();const site=!['adm','eq','zl','qr','exec','conf'].includes(r.m);
+function route(){const h=decodeURIComponent(location.hash.slice(1)||'site');const [m,...rest]=h.split('/');const q=m==='qr'&&/^([0-9a-f]{12})_(.+)$/.exec(rest[0]||'');return {m,v:q?q[2]:rest[0]||'',cod:q?q[1]:'',arg:rest.slice(1).join('/')}}
+function render(){const r=route();if(NV.tela(r))return;idx();const site=!['adm','eq','zl','qr','exec','conf'].includes(r.m);
  $('site').hidden=!site;$('app').hidden=site;$('snav').hidden=!site;
  const mm=r.m==='qr'||r.m==='exec'?(me()?{admin:'adm',zelador:'zl',equipe:'eq'}[me().papel]:''):r.m==='conf'?'zl':r.m;
  document.querySelectorAll('.modes a').forEach(a=>a.classList.toggle('on',a.dataset.m===(site?'site':mm)));
@@ -921,7 +926,7 @@ function siteR(){if(!ui.pin)ui.pin='a-pis';$('plan').innerHTML=planSVG();$('pcar
 const SI={amb:'<path d="M4 7h10M4 17h6M18 7h2M14 17h6"/><circle cx="16" cy="7" r="2.5"/><circle cx="12" cy="17" r="2.5"/>',painel:'<path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/>',areas:'<path d="M3 21V8l9-5l9 5v13M9 21v-6h6v6"/>',equipe:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.3-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.9.7 3.1 2.4 3.5 5.2"/>',registros:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',ocorr:'<path d="M12 3l9 16H3zM12 10v4M12 17v.5"/>',relat:'<path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3"/>',etiq:'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2"/>',config:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>'};
 const AN=[['HOJE'],['painel','Visão geral'],['ocorr','Ocorrências'],['registros','Registros e fotos'],['LIMPEZA'],['amb','Ambientes'],['areas','Áreas e QR Codes'],['equipe','Equipe'],['etiq','Etiquetas QR'],['GESTÃO'],['relat','Relatórios'],['config','Configurações']];
 function admin(v,arg){const nOc=S.oc.filter(o=>o.st==='aberta').length;const V={painel,areas:admAreas,amb:admAmb,area:()=>admArea(arg),equipe:admEquipe,registros:admReg,ocorr:()=>ocList(true),relat:admRel,etiq:admEtiq,config:admCfg}[v]||painel;const on=v==='area'?'areas':v;
- return `<div class="adm"><nav class="side" aria-label="Painel"><div class="cond"><b>${esc(S.cond.nome)}</b>${esc(S.cond.end)}</div>${AN.map(([k,l])=>l?`<a href="#adm/${k}"${k===on?' class="on" aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${SI[k]}</svg>${l}${k==='ocorr'&&nOc?chip(nOc,'red'):''}</a>`:`<div class="gl">${k}</div>`).join('')}</nav><div class="main">${V()}</div></div>`}
+ return `<div class="adm"><nav class="side" aria-label="Painel"><div class="cond"><b>${esc(S.cond.nome)}</b>${esc(S.cond.end)}</div>${AN.map(([k,l])=>l?`<a href="#adm/${k}"${k===on?' class="on" aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${SI[k]}</svg>${l}${k==='ocorr'&&nOc?chip(nOc,'red'):''}</a>`:`<div class="gl">${k}</div>`).join('')}${NV.eu&&NV.eu.responsavel&&NV.kind==='app'?`<a href="#conta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 10h18M7 15h4"/></svg>Minha assinatura</a>`:''}</nav><div class="main">${V()}</div></div>`}
 function painel(){const T=today();const sl=daySlots(T);const c=counts(sl);const v7=rangeIdx(addD(T,-6),T),v30=rangeIdx(addD(T,-29),T);
  const days=[...Array(14)].map((_,i)=>addD(T,i-13));const bars=days.map(d=>[d,rangeIdx(d,d)]);
  const late=sl.filter(s=>['atr','ref'].includes(slotSt(s)));const per=perList().filter(p=>p.st!=='ok');const oc=S.oc.filter(o=>o.st==='aberta');
@@ -952,7 +957,7 @@ function admArea(id){const a=areaOf(id);if(!a)return '<p>Área não encontrada. 
 function pStats(p,from,to){const f=(a,r)=>r.resp===p.id;return {idx:rangeIdx(from,to,f),hoje:counts(daySlots(today(),f))}}
 function admEquipe(){const T=today();return `<div class="phd"><div><h1>Equipe</h1><p class="mut" style="margin:0">Funcionários, zelador, administração e empresas terceirizadas.</p></div><button class="btn pri" data-act="p-new">Nova pessoa</button></div>
  <div class="card"><table class="stack"><thead><tr><th>Nome</th><th>Função</th><th>Serviços</th><th>Hoje</th><th>Índice 30 dias</th><th></th></tr></thead><tbody>${S.pessoas.map(p=>{const n=S.areas.reduce((k,a)=>k+a.rots.filter(r=>r.resp===p.id).length,0);const st=pStats(p,addD(T,-29),T);
-  return `<tr><td><b>${esc(p.nome)}</b>${p.terc?' '+chip('terceirizada','blue'):''}</td><td>${esc(p.func||'')}<br><small>${esc(PAP[p.papel])}</small></td><td>${n||'—'}</td><td>${st.hoje.tot?`${st.hoje.ok+st.hoje.ress+st.hoje.conf} de ${st.hoje.tot}`:'—'}</td><td>${st.idx!=null?chip(st.idx+' · '+lvlT(st.idx),lvl(st.idx)):'—'}</td><td><button class="btn sm ghost" data-act="p-ed" data-id="${esc(p.id)}">Editar</button></td></tr>`}).join('')}</tbody></table></div>`}
+  return `<tr><td><b>${esc(p.nome)}</b>${p.terc?' '+chip('terceirizada','blue'):''}</td><td>${esc(p.func||'')}<br><small>${esc(PAP[p.papel])}</small></td><td>${n||'—'}</td><td>${st.hoje.tot?`${st.hoje.ok+st.hoje.ress+st.hoje.conf} de ${st.hoje.tot}`:'—'}</td><td>${st.idx!=null?chip(st.idx+' · '+lvlT(st.idx),lvl(st.idx)):'—'}</td><td><button class="btn sm ghost" data-act="p-ed" data-id="${esc(p.id)}">Editar</button>${NV.kind==='app'&&p.id!=='adm'?` <button class="btn sm" data-act="nv-link" data-id="${esc(p.id)}">Link de acesso</button>`:''}</td></tr>`}).join('')}</tbody></table></div>`}
 function exRows(list){return list.map(e=>{const [a,r]=rotOf(e.rot);if(!a)return '';return `<tr><td>${br(e.data)}<br><small>${esc(e.ini)} às ${esc(e.fim)}</small></td><td><b>${esc(a.nome)}</b><br><small>${esc(r.nome)}${r.f.t!=='per'?' · prazo '+esc(e.prazo):''}</small></td><td>${esc(pN(e.por))}<br><small>${e.viaQR?'QR lido no local':'registrado sem QR'}</small></td><td>${stChip(e.st)}${e.conf&&e.conf.motivo?`<br><small>${esc(e.conf.motivo)}</small>`:''}${e.conf&&e.conf.nota?`<br><small>${esc(e.conf.nota)}</small>`:''}</td><td>${thumbs([...(e.antes||[]),...(e.depois||[])].slice(0,3))}</td><td><button class="btn sm ghost" data-act="ex-view" data-id="${esc(e.id)}">Detalhes</button></td></tr>`}).join('')}
 function admReg(){const f=ui.flt||(ui.flt={de:addD(today(),-6),ate:today(),area:'',p:'',st:''});
  const list=S.ex.filter(e=>e.data>=f.de&&e.data<=f.ate&&(!f.area||e.area===f.area)&&(!f.p||e.por===f.p)&&(!f.st||e.st===f.st)).sort((a,b)=>b.ts-a.ts);
@@ -978,8 +983,8 @@ function admEtiq(){return `<div class="phd"><div><h1>Etiquetas QR</h1><p class="
  <div class="infb noprint">O QR Code aponta para o endereço onde este sistema está publicado (${esc(BASE())}). Gere as etiquetas a partir do endereço definitivo do condomínio.</div><div class="lbls">${S.areas.map(labelHTML).join('')}</div>`}
 function admCfg(){return `<h1>Configurações</h1><div class="g2"><div class="card"><h2>Condomínio</h2><p><b>${esc(S.cond.nome)}</b><br><span class="mut">${esc(S.cond.end)}</span><br><span class="mut">Síndico: ${esc(S.cond.sind)}</span></p><button class="btn sm ghost" data-act="cond-ed">Editar</button></div>
  <div class="card"><h2>Regras</h2><label class="ck${S.cfg.reqQR?' on':''}"><input type="checkbox" data-act="reqqr"${S.cfg.reqQR?' checked':''}><span><b>Exigir leitura do QR Code</b><br><small>A equipe só consegue registrar o serviço lendo o QR do local.</small></span></label></div></div>
- <div class="g2"><div class="card"><h2>Backup</h2><p class="mut">Os dados ficam só neste navegador. Exporte um backup de vez em quando e guarde em local seguro: o arquivo tem nomes e fotos da equipe.</p><div class="row"><button class="btn sm" data-act="exp">Exportar backup</button><button class="btn sm ghost" data-act="imp">Importar backup</button></div></div>
- <div class="card"><h2>Começar do zero</h2><p class="mut">Use para cadastrar o seu condomínio de verdade ou voltar à demonstração.</p><div class="row"><button class="btn sm redb" data-act="wipe">Apagar tudo e começar vazio</button><button class="btn sm ghost" data-act="reseed">Recarregar a demonstração</button></div></div></div>`}
+ ${NV.kind==='app'?`<div class="card"><h2>Cópia dos dados</h2><p class="mut">Os dados ficam guardados no servidor e aparecem em todos os aparelhos. Você pode baixar uma cópia dos registros quando quiser. As fotos ficam no servidor e saem nos relatórios em PDF.</p><button class="btn sm" data-act="exp">Baixar cópia</button></div></div>`:`<div class="g2"><div class="card"><h2>Backup</h2><p class="mut">Os dados ficam só neste navegador. Exporte um backup de vez em quando e guarde em local seguro: o arquivo tem nomes e fotos da equipe.</p><div class="row"><button class="btn sm" data-act="exp">Exportar backup</button><button class="btn sm ghost" data-act="imp">Importar backup</button></div></div>
+ <div class="card"><h2>Começar do zero</h2><p class="mut">Use para cadastrar o seu condomínio de verdade ou voltar à demonstração.</p><div class="row"><button class="btn sm redb" data-act="wipe">Apagar tudo e começar vazio</button><button class="btn sm ghost" data-act="reseed">Recarregar a demonstração</button></div></div></div>`}`}
 
 /* ---------- APPS: equipe e zelador ---------- */
 const ET=[['hoje','Hoje',IC.hoje],['ler','Ler QR',IC.qr],['ocorr','Ocorrência',IC.oc],['hist','Histórico',IC.hist]];
@@ -1072,7 +1077,7 @@ async function scan(){modal('Ler QR Code',`<div class="cam"><video id="cv" plays
  let det=null;if('BarcodeDetector' in window){try{det=new BarcodeDetector({formats:['qr_code']})}catch(e){}}if(!det){try{await loadJsQR()}catch(e){}}
  const c=document.createElement('canvas'),g=c.getContext('2d',{willReadFrequently:true});
  const tick=async()=>{if(!camS)return;let txt=null;try{if(v.readyState>=2){if(det){const r=await det.detect(v);if(r[0])txt=r[0].rawValue}else if(window.jsQR){const w=Math.min(640,v.videoWidth),h=Math.round(v.videoHeight*w/v.videoWidth);c.width=w;c.height=h;g.drawImage(v,0,0,w,h);const r=jsQR(g.getImageData(0,0,w,h).data,w,h);if(r)txt=r.data}}}catch(e){}
-  if(txt){const m=txt.match(/#qr\/([\w-]+)/);if(m&&areaOf(m[1])){ui.viaQR=m[1];close();location.hash='#qr/'+m[1];toast('QR Code lido: '+areaOf(m[1]).nome);return}$('cmsg').textContent='Esse QR Code não é de uma área deste condomínio.'}
+  if(txt){const m=txt.match(/#qr\/(?:([0-9a-f]{12})_)?([\w-]+)/);if(m&&(m[1]||'')===NV.prefixo().slice(0,-1)&&areaOf(m[2])){ui.viaQR=m[2];close();location.hash='#qr/'+m[2];toast('QR Code lido: '+areaOf(m[2]).nome);return}$('cmsg').textContent='Esse QR Code não é de uma área deste condomínio.'}
   camT=requestAnimationFrame(tick)};tick()}
 
 /* ---------- PDF ---------- */
@@ -1165,10 +1170,10 @@ function pForm(p){form(p?'Editar pessoa':'Nova pessoa',[{k:'nome',l:'Nome',req:1
 const A={
  close,undo(){if(snap){S=JSON.parse(snap);snap=null;save();render();toast('Desfeito')}},
  msave(){onSave&&onSave()},
- demo(id){if(S.pessoas.some(p=>p.id===id)){S.sess=id;save()}},
+ demo(id){if(NV.kind==='demo'&&S.pessoas.some(p=>p.id===id)){S.sess=id;save()}},
  login(id,el){S.sess=id;save();close();const n=el.dataset.next;if(n&&location.hash!==n)location.hash=n;else render()},
- logout(){S.sess=null;ui.ex=null;ui.cf=null;save();location.hash='#site'},
- 'qr-login'(pap){const ps=S.pessoas.filter(p=>p.papel===pap);modal('Entrar como '+PAP[pap],`<div class="lgpick">${ps.map(p=>`<button type="button" data-act="login" data-id="${esc(p.id)}" data-next="${esc(location.hash)}"><span class="av">${esc(ini(p.nome))}</span><span style="flex:1"><b>${esc(p.nome)}</b><small>${esc(p.func||'')}</small></span></button>`).join('')}</div>`)},
+ logout(){if(NV.eu)return NV.sair();S.sess=null;ui.ex=null;ui.cf=null;save();location.hash='#site'},
+ 'qr-login'(pap){if(NV.kind==='pub'){location.hash='#entrar';return}const ps=S.pessoas.filter(p=>p.papel===pap);modal('Entrar como '+PAP[pap],`<div class="lgpick">${ps.map(p=>`<button type="button" data-act="login" data-id="${esc(p.id)}" data-next="${esc(location.hash)}"><span class="av">${esc(ini(p.nome))}</span><span style="flex:1"><b>${esc(p.nome)}</b><small>${esc(p.func||'')}</small></span></button>`).join('')}</div>`)},
  scan,noqr(){ui.viaQR=null},
  zoom(src,el){modal('Foto',`<img class="big" src="${esc(el.getAttribute('src'))}" alt="Foto ampliada">`)},
  copy(t){navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>toast('Link copiado'),()=>toast(t))},
@@ -1228,9 +1233,9 @@ window.addEventListener('hashchange',()=>{close();const h=location.hash.slice(1)
  if(!S){S=seed()}else if(S.demo&&!S.touched&&S.seedDay!==today()){const s=S.sess;S=seed();S.sess=s}
  save();
  // QR lido pela câmera do celular: a página abre direto em #qr/<área>
- const r=route();if(r.m==='qr'&&areaOf(r.v)&&!sessionStorage.getItem('rxl.nav')){ui.viaQR=r.v}
+ const r=route(),primeira=!sessionStorage.getItem('rxl.nav');if(r.m==='qr'&&areaOf(r.v)&&primeira){ui.viaQR=r.v}
  sessionStorage.setItem('rxl.nav','1');try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
- render();setInterval(()=>{if($('ov').hidden&&!ui.ex&&!ui.cf)render()},60000)})();
+ NV.iniciar(primeira);render();setInterval(()=>{if($('ov').hidden&&!ui.ex&&!ui.cf)render()},60000)})();
 </script>
 </body>
 </html>

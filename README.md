@@ -8,9 +8,29 @@ No ar em https://contatoeducawl-sudo.github.io/Raio-X-Limpeza/
 
 `python3 tools/build-single.py raio-x-limpeza.html` gera a versão em um só arquivo HTML, com imagens, fontes e bibliotecas embutidas.
 
+## Servidor
+
+`npm install && npm start` (Node 20 ou mais novo). `servidor/index.mjs` entrega a página, guarda os dados dos clientes em MySQL e conversa com a WL Central. No GitHub Pages, sem servidor, a página funciona só como demonstração.
+
+| Variável | Para que serve |
+|---|---|
+| `COBRANCA` | `fechada` (padrão, mostra "em breve") ou `central` |
+| `CENTRAL_URL`, `CENTRAL_CHAVE`, `CENTRAL_SEGREDO` | ligação com a WL Central |
+| `SEGREDO_SITE` | texto aleatório com 32 letras ou mais; não trocar depois, porque é ele que reconhece quem já usou o teste grátis |
+| `SITE_URL` | endereço do site, padrão `https://raio-xlimpeza.com.br` |
+| `DB_HOST`, `DB_PORT`, `DB_NOME`, `DB_USER`, `DB_SENHA` | banco MySQL; as tabelas são criadas sozinhas |
+| `ADMIN_EMAIL`, `ADMIN_SENHA` | conta que abre o Financeiro (senha com 10 letras ou mais) |
+| `PASTA_FOTOS` | pasta das fotos, fora da pasta do site; padrão `~/raio-x-limpeza-fotos` |
+
+- Avisos da central: `POST /api/aviso-central`, protegido pela assinatura.
+- Preços e faixas: `servidor/produtos.mjs`. Ao mudar, reinicie o servidor (os produtos são enviados ao ligar) e ajuste o texto em `index.html`.
+- `servidor/central-wl.mjs` veio pronto da WL Central: não alterar.
+- A central de teste e os testes de integração ficam fora do repositório, porque tudo aqui é publicado.
+
 ## Segurança
 
-- Os dados ficam só no navegador (localStorage). Não há servidor nem senha: é uma demonstração.
-- Backups importados passam por limpeza (`clean()` / `validState()`) antes de serem usados.
-- A página tem Content-Security-Policy: só carrega scripts, fontes e imagens do próprio site e não envia dados para fora.
-- Nunca coloque chaves de API, tokens ou segredos de pagamento neste repositório: ele é público.
+- Na demonstração, os dados ficam só no navegador. Para clientes, ficam no servidor, separados por empresa, e cada perfil só faz o que pode.
+- O navegador nunca decide preço, desconto nem acesso. O acesso só muda pelo que a central responde.
+- CPF e CNPJ não são gravados: ficam os 2 últimos números e um resumo com segredo do servidor.
+- Backups importados e dados recebidos passam por limpeza antes de serem usados.
+- Nunca coloque chaves, senhas ou segredos neste repositório: ele é público.
