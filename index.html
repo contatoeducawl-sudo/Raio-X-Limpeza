@@ -731,7 +731,7 @@ table.bk-t td:first-child{white-space:nowrap}
       <h1>Cada campo do seu documento <span>com a norma ao lado.</span></h1>
       <p class="lead">Cursos e ferramentas de documentação construídos sobre o texto vigente da CLT e das Normas Regulamentadoras do Ministério do Trabalho e Emprego.</p>
       <span class="slogan">Da legislação à prática profissional.</span>
-      <div class="ctas"><a class="btn signal" href="#assistente-os">Testar o assistente de Ordem de Serviço</a><a class="btn on-dark" href="#academia">Ver os cursos</a></div>
+      <div class="ctas"><a class="btn signal" href="#documental">Conhecer os documentos</a><a class="btn on-dark" href="#academia">Ver os cursos</a></div>
       <div class="stats" aria-label="Base da plataforma">
         <div><b>23</b><span>ramos em 6 setores, com formulário próprio</span></div>
         <div><b>33</b><span>documentos com base legal conferida</span></div>
@@ -766,7 +766,7 @@ table.bk-t td:first-child{white-space:nowrap}
           <div class="fb"><span class="label">Assinatura</span><h2>SST Documental</h2>
           <p>Ferramentas, modelos e suporte para elaborar documentos técnicos, com um assistente que muda conforme o ramo da empresa.</p>
           <ul><li>Pergunta o ramo e o tipo de estabelecimento antes de começar</li><li>Mostra o item legal em cada campo</li><li>Confere a coerência antes de gerar o documento</li></ul>
-          <a class="btn" href="#documental">Abrir ferramentas</a></div>
+          <a class="btn" href="#documental">Ver os documentos</a></div>
         </article>
       </div>
     </div>
@@ -800,8 +800,8 @@ table.bk-t td:first-child{white-space:nowrap}
 
     <div class="cta-photo" style="background-image:url('img/assistente.jpg')">
       <div class="in">
-        <div><h2>Faça uma Ordem de Serviço agora</h2><p>Escolha o ramo, marque os riscos da função e veja o documento se formar com a base legal de cada parte.</p></div>
-        <a class="btn signal" href="#assistente-os">Abrir o assistente</a>
+        <div><h2>Assistentes de documentos em breve</h2><p>Escolha o ramo, marque os riscos da função e veja o documento se formar com a base legal de cada parte. Conheça a lista completa.</p></div>
+        <a class="btn signal" href="#documental">Ver os documentos</a>
       </div>
     </div>
   </div>
@@ -852,17 +852,10 @@ table.bk-t td:first-child{white-space:nowrap}
   <div class="page-head" style="background-image:url('img/assistente.jpg')"><div class="wrap">
     <p class="kicker"><a href="#documental">SST Documental</a> · Assistente</p>
     <h1>Ordem de Serviço de Segurança e Saúde no Trabalho</h1>
-    <p id="os-base"></p>
+    <p>Informa riscos, medidas de prevenção e condutas a cada trabalhador, com ciência assinada.</p>
   </div></div>
   <div class="wrap">
-    <div class="asst">
-      <div>
-        <ol class="steps" id="steps"></ol>
-        <div class="panel" id="panel"></div>
-        <div class="checks" id="checks" aria-live="polite"></div>
-      </div>
-      <article class="paper" id="paper" aria-label="Prévia da Ordem de Serviço"></article>
-    </div>
+    <div class="panel"><h2>Ordem de Serviço em breve</h2><p>O assistente de Ordem de Serviço abre em breve, junto com os outros documentos.</p><p><a class="btn" href="#documental">Ver todos os documentos</a></p></div>
   </div>
 </section>
 <!-- DOCUMENTO (assistente genérico) -->
@@ -4017,7 +4010,7 @@ function renderDocMap(){
   RAMOS.forEach(r=>{const L=docList(r);[...L.esp,...L.ger].forEach(x=>{(m[x.id]=m[x.id]||{r:[],ex:r}).r.push(r)})});
   const ids=Object.keys(m);
   const rows=ids.map(id=>{const o=m[id],os=id==='os',d=os?OSDEF:DOCDEF[id],t=os?d.t:d.t(o.ex),b=os?['CLT art. 157, II','NR-1 · 1.4.1 c']:d.b(o.ex);
-    const n=o.r.length;return `<tr><td><b>${esc(t)}</b></td><td>${b.map(C).join(' ')}</td><td>${n===RAMOS.length?'Todos os ramos':n+' ramos: '+esc(o.r.map(x=>x.curto||x.nome).join(', '))}</td><td><a href="${os?'#assistente-os':'#doc/'+id+'/'+o.r[0].id}">Abrir</a></td></tr>`}).join('');
+    const n=o.r.length;return `<tr><td><b>${esc(t)}</b></td><td>${b.map(C).join(' ')}</td><td>${n===RAMOS.length?'Todos os ramos':n+' ramos: '+esc(o.r.map(x=>x.curto||x.nome).join(', '))}</td><td><a href="${os?'#assistente-os':'#doc/'+id+'/'+o.r[0].id}">Ver</a></td></tr>`}).join('');
   el.innerHTML=`<h2 class="docs-sub">Mapa legal dos documentos</h2><p class="hint" style="margin:0 0 10px">${ids.length} documentos com assistente. A base legal é a do ramo mostrado no assistente; o programa de riscos muda entre PGR, PGR do canteiro e PGRTR.</p>
    <div class="ptab"><table><thead><tr><th>Documento</th><th>Base legal</th><th>Onde se aplica</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
@@ -4082,7 +4075,7 @@ function renderRamoPanel(){
     <div><h3>Itens conferidos no texto vigente</h3><ul class="lawlist">${r.conf.map(([c,t])=>`<li>${C(c)}<span>${esc(t)}</span></li>`).join('')}</ul></div>
     <div><h3>EPI na norma</h3>${epiOf(r.id).length?`<ul class="epilist">${epiOf(r.id).map(i=>`<li><span class="et ${i.t}">${EPIT[i.t]}</span>${C(i.c)}<span>${esc(i.x)}</span></li>`).join('')}</ul>`:`<p class="epigeral">${esc(EPI_GERAL.x)} ${C(EPI_GERAL.c)}</p>`}</div>
     <div><h3>Verifique também, conforme a atividade</h3><div class="chk">${r.ver.map(([n,t])=>`<span><b>${esc(n)}</b>${esc(t)}</span>`).join('')}</div></div>
-    <div><a class="btn" href="#assistente-os" data-go-ramo="${r.id}">Fazer a Ordem de Serviço deste ramo</a></div>
+    <div><a class="btn" href="#documental" data-go-ramo="${r.id}">Ver os documentos deste ramo</a></div>
    </div></div>`;
 }
 function renderRamoHome(){renderSetores();renderRlist();renderRamoPanel();}
@@ -4537,9 +4530,9 @@ const OSDEF={t:'Ordem de Serviço de SST',d:'Informa riscos, medidas de prevenç
 let ramoDoc='metal';
 function docCard(x,r,cls){
   const os=x.id==='os', d=os?OSDEF:DOCDEF[x.id], t=os?d.t:d.t(r), ds=os?d.d:d.d(r), b=os?REGIME[r.regime].base:d.b(r);
-  return `<article class="doc live ${cls||''}"><header><h3>${esc(t)}</h3><span class="status ${os?'live':''}">${os?'disponível':'em breve'}</span></header>
+  return `<article class="doc live ${cls||''}"><header><h3>${esc(t)}</h3><span class="status">em breve</span></header>
    <p>${esc(ds)}</p><div class="base">${b.map(c=>C(c)).join('')}</div>
-   ${os?`<a class="btn small" href="#assistente-os" data-go-ramo="${r.id}" style="align-self:flex-start">Preencher para ${esc(r.nome.toLowerCase())}</a>`:''}</article>`}
+   </article>`}
 function ramoOpts(){return SETORES.map(s=>`<optgroup label="${esc(s.nome)}">${RAMOS.filter(x=>x.setor===s.id).map(x=>`<option value="${x.id}" ${x.id===ramoDoc?'selected':''}>${esc(x.nome)}</option>`).join('')}</optgroup>`).join('')}
 function renderDocs(){
   const r=R(ramoDoc), L=docList(r);
@@ -4703,7 +4696,7 @@ function renderChecks(){
   if(c.every(x=>x[0]==='ok')) c.push(['ok','Todos os itens exigidos estão preenchidos.']);
   $('#checks').innerHTML='<h3>Conferência legal</h3>'+c.map(([k,t])=>`<div class="check ${k}"><i>${k==='ok'?'OK':k==='warn'?'!':'×'}</i><span>${esc(t)}</span></div>`).join('');
 }
-function renderAll(){renderHead();renderSteps();renderPanel();renderPaper();renderChecks();}
+function renderAll(){} /* assistente fechado até a abertura das assinaturas */
 function refresh(){renderPaper();renderChecks();save();}
 function setRamo(id){if(S.ramo!==id){const keep={trabalhador:S.trabalhador,data:S.data};S=Object.assign(fresh(id),keep);save();}}
 
@@ -4719,7 +4712,7 @@ document.addEventListener('change',e=>{
   if(t.dataset.risk){const r=t.dataset.risk; S.riscos=t.checked?[...S.riscos,r]:S.riscos.filter(x=>x!==r);refresh();}
 });
 document.addEventListener('click',e=>{
-  const go=e.target.closest('[data-go-ramo]'); if(go){setRamo(go.dataset.goRamo);step=1;renderAll();return;}
+  const go=e.target.closest('[data-go-ramo]'); if(go){setRamo(go.dataset.goRamo);ramoDoc=S.ramo;renderDocs();return;}
   const t=e.target.closest('button'); if(!t) return;
   if(t.dataset.setor){setorHome=t.dataset.setor;qHome='';$('#q-home').value='';ramoHome=RAMOS.find(r=>r.setor===setorHome).id;renderRamoHome();}
   else if(t.dataset.ramoHome){ramoHome=t.dataset.ramoHome;renderRlist();renderRamoPanel();if(innerWidth<=960){$('#ramo-panel').focus({preventScroll:true});$('#ramo-panel').scrollIntoView({behavior:'smooth',block:'start'});}}
@@ -5170,7 +5163,7 @@ async function bkLoadDoc(){
   if(data&&data.dados&&docId===id&&ramoDoc===ramo){DS=Object.assign(DOCDEF[docId].init(R(ramoDoc)),data.dados);DS.__k=id+ramo;try{localStorage.setItem(dkey(),JSON.stringify(DS))}catch(e){} renderDocAll();}
 }
 
-function docBloqueio(){$('#dpanel').innerHTML=`<h3>SST Documental em breve</h3><p>Os assistentes de documentos abrem junto com as assinaturas. A Ordem de Serviço já está disponível.</p><p><a class="btn" href="#assistente-os">Preencher a Ordem de Serviço</a></p>`;$('#dsteps').innerHTML='';$('#dchecks').innerHTML='';$('#dpaper').innerHTML='';}
+function docBloqueio(){$('#dpanel').innerHTML=`<h3>SST Documental em breve</h3><p>Os assistentes de documentos abrem junto com as assinaturas.</p><p><a class="btn" href="#documental">Ver todos os documentos</a></p>`;$('#dsteps').innerHTML='';$('#dchecks').innerHTML='';$('#dpaper').innerHTML='';}
 renderRamoHome();renderCourses();renderDocs();renderAll();if(BK.on){BK.pronto.then(route);}else route();
 })();
 </script>
