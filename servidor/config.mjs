@@ -6,6 +6,8 @@ export const cfg = {
   porta: Number(e.PORT || 3000),
   site: String(e.SITE_URL || 'https://raio-xlimpeza.com.br').replace(/\/+$/, ''),
   cobranca: e.COBRANCA === 'central' ? 'central' : 'fechada',
+  /* Enquanto não for "aberto", só a administração entra; os outros veem o aviso de configuração. */
+  aberto: e.ACESSO === 'aberto',
   central: { url: e.CENTRAL_URL || '', chave: e.CENTRAL_CHAVE || '', segredo: e.CENTRAL_SEGREDO || '' },
   segredoSite: e.SEGREDO_SITE || '',
   banco: { host: e.DB_HOST || '127.0.0.1', port: Number(e.DB_PORT || 3306), user: e.DB_USER || '', password: e.DB_SENHA || '', database: e.DB_NOME || '' },

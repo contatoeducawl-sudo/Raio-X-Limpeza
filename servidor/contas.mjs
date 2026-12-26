@@ -30,7 +30,16 @@ export async function abrirSessao(res, { usuario = null, empresa = null, pessoa 
   await q('INSERT INTO sessoes VALUES (?,?,?,?,?)', [resumoToken(t), usuario, empresa, pessoa, Date.now() + dias * DIA]);
   res.cookie('rxl', t, { httpOnly: true, sameSite: 'lax', secure: cfg.site.startsWith('https:'), maxAge: dias * DIA, path: '/' });
 }
-const lerCookie = req => /(?:^|;\s*)rxl=([\w-]{20,60})/.exec(req.headers.cookie ?? '')?.[1];
+const lerCookie = (req, nome = 'rxl') => new RegExp(`(?:^|;\\s*)${nome}=([\\w-]{20,60})`).exec(req.headers.cookie ?? '')?.[1];
+/* Passe da administração, separado da sessão: com o site bloqueado, ela pode testar entrando como cliente no mesmo navegador. */
+export async function darPasse(res, usuario) {
+  const t = novoToken(); await q('INSERT INTO sessoes VALUES (?,?,NULL,NULL,?)', [resumoToken(t), usuario, Date.now() + 7 * DIA]);
+  res.cookie('rxl_passe', t, { httpOnly: true, sameSite: 'lax', secure: cfg.site.startsWith('https:'), maxAge: 7 * DIA, path: '/' });
+}
+export async function temPasse(req) {
+  const t = lerCookie(req, 'rxl_passe');
+  return !!t && !!await um("SELECT 1 AS x FROM sessoes s JOIN usuarios u ON u.id=s.usuario_id WHERE s.token=? AND s.expira>? AND u.papel='dono'", [resumoToken(t), Date.now()]);
+}
 export async function sair(req, res) { const t = lerCookie(req); if (t) await q('DELETE FROM sessoes WHERE token=?', [resumoToken(t)]); res.clearCookie('rxl', { path: '/' }); }
 
 /* Quem está pedindo. Devolve null ou { papel, usuario, empresa, pessoa }. O papel vem sempre do banco. */

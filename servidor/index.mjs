@@ -20,8 +20,20 @@ app.use((req, res, next) => {
 
 /* ---- página: só estes arquivos e pastas são públicos ---- */
 /* Os endereços de compartilhamento da página apontam para o GitHub Pages; aqui passam a apontar para o domínio do site. */
-const HTML = readFileSync(path.join(RAIZ, 'index.html'), 'utf8').replaceAll('https://contatoeducawl-sudo.github.io/Raio-X-Limpeza', cfg.site);
+const AVISO = readFileSync(path.join(RAIZ, 'index.html'), 'utf8'), ENTRADA = readFileSync(path.join(RAIZ, 'servidor/entrada.html'), 'utf8');
+const HTML = readFileSync(path.join(RAIZ, 'servidor/pagina.html'), 'utf8').replaceAll('https://contatoeducawl-sudo.github.io/Raio-X-Limpeza', cfg.site);
 const pagina = (req, res) => res.set('Cache-Control', 'no-cache').type('html').send(HTML);
+/* ---- bloqueio durante a configuração: ACESSO=aberto libera o site para todos ---- */
+const LIVRES = new Set(['/api/aviso-central', '/api/entrar', '/administracao', '/img/icon.png']);
+app.get('/administracao', (req, res) => res.set('Cache-Control', 'no-store').type('html').send(ENTRADA));
+app.use(async (req, res, next) => {
+  if (cfg.aberto || LIVRES.has(req.path)) return next();
+  /* Na dúvida (banco fora do ar, por exemplo), continua bloqueado. */
+  try { if (/rxl_passe=/.test(req.headers.cookie ?? '')) { await preparar(); if (await contas.temPasse(req)) return next(); } } catch (e) { console.error('bloqueio', e.code ?? e.message); }
+  res.set('Cache-Control', 'no-store');
+  if (req.path.startsWith('/api/')) return res.status(503).json({ erro: 'O Raio-X Limpeza está em configuração. O acesso será aberto em breve.' });
+  res.type('html').send(AVISO);
+});
 app.get(['/', '/index.html'], pagina);
 app.get('/obrigado', (req, res) => res.redirect(302, '/#conta/obrigado'));
 for (const p of ['img', 'fonts', 'vendor', 'app']) app.use('/' + p, express.static(path.join(RAIZ, p), { maxAge: p === 'app' ? 0 : '7d', index: false, dotfiles: 'ignore' }));
@@ -68,7 +80,10 @@ api.post('/cadastro', async (req, res) => {
 });
 api.post('/entrar', async (req, res) => {
   contas.limite('ent:' + req.ip, 30, 15); contas.limite('ent:' + String(req.body?.email).toLowerCase().slice(0, 160), 10, 15);
-  const u = await contas.entrar(req.body ?? {}); await contas.abrirSessao(res, { usuario: u.id });
+  const u = await contas.entrar(req.body ?? {});
+  if (u.papel === 'dono') await contas.darPasse(res, u.id);
+  else if (!cfg.aberto && !await contas.temPasse(req)) throw new Falha('O Raio-X Limpeza está em configuração. O acesso será aberto em breve.', 503);
+  await contas.abrirSessao(res, { usuario: u.id });
   /* Ao entrar, confere os pedidos da pessoa na central, sem fazer a pessoa esperar. */
   if (u.empresa_id && centralPronta) q('SELECT codigo FROM pedidos WHERE empresa_id=? AND codigo IS NOT NULL ORDER BY id DESC LIMIT 5', [u.empresa_id]).then(async l => { for (const p of l) await cob.atualizar(p.codigo); }).catch(e => console.error('conferência ao entrar', e.message));
   res.json({ ok: true, dono: u.papel === 'dono' });
@@ -136,7 +151,7 @@ app.use((e, req, res, next) => {
   res.status(s).json({ erro: e instanceof Falha ? e.message : s === 413 ? 'Arquivo grande demais.' : s === 400 ? 'Pedido inválido.' : 'Algo deu errado. Tente de novo em instantes.', ...(e.extra ?? {}) });
 });
 
-app.listen(cfg.porta, () => console.log(`Raio-X Limpeza na porta ${cfg.porta}, cobrança ${vendaAberta ? 'central' : 'fechada'}`));
+app.listen(cfg.porta, () => console.log(`Raio-X Limpeza na porta ${cfg.porta}, cobrança ${vendaAberta ? 'central' : 'fechada'}, acesso ${cfg.aberto ? 'aberto' : 'bloqueado'}`));
 
 /* Ao ligar: cria as tabelas, a conta de administração e envia os produtos. Se falhar, o site segue no ar e tenta de novo. */
 let donoOk = false, produtosOk = false;

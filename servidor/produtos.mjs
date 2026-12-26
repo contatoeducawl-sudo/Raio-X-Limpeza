@@ -1,4 +1,4 @@
-/* Produtos e preços. O preço só existe aqui, no servidor; ao mudar, mude também o texto da página em index.html. */
+/* Produtos e preços. O preço só existe aqui, no servidor; ao mudar, mude também o texto da página em servidor/pagina.html. */
 import { Falha } from './banco.mjs';
 import { texto } from './contas.mjs';
 export const FAIXAS = [

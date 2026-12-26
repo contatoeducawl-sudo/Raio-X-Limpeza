@@ -2,7 +2,7 @@
 
 Site e protótipo do Raio-X Limpeza: gestão da faxina das áreas comuns do condomínio.
 
-No ar em https://contatoeducawl-sudo.github.io/Raio-X-Limpeza/
+A página do site é `servidor/pagina.html`. O `index.html` da raiz é só o aviso de configuração, que também aparece no GitHub Pages.
 
 ## Arquivo único
 
@@ -10,10 +10,11 @@ No ar em https://contatoeducawl-sudo.github.io/Raio-X-Limpeza/
 
 ## Servidor
 
-`npm install && npm start` (Node 20 ou mais novo). `servidor/index.mjs` entrega a página, guarda os dados dos clientes em MySQL e conversa com a WL Central. No GitHub Pages, sem servidor, a página funciona só como demonstração.
+`npm install && npm start` (Node 20 ou mais novo). `servidor/index.mjs` entrega a página, guarda os dados dos clientes em MySQL e conversa com a WL Central.
 
 | Variável | Para que serve |
 |---|---|
+| `ACESSO` | `aberto` libera o site para todos. Sem ela, só a administração entra, por `/administracao`; os outros veem o aviso de configuração (`index.html`) |
 | `COBRANCA` | `fechada` (padrão, mostra "em breve") ou `central` |
 | `CENTRAL_URL`, `CENTRAL_CHAVE`, `CENTRAL_SEGREDO` | ligação com a WL Central |
 | `SEGREDO_SITE` | texto aleatório com 32 letras ou mais; não trocar depois, porque é ele que reconhece quem já usou o teste grátis |
@@ -23,7 +24,7 @@ No ar em https://contatoeducawl-sudo.github.io/Raio-X-Limpeza/
 | `PASTA_FOTOS` | pasta das fotos, fora da pasta do site; padrão `~/raio-x-limpeza-fotos` |
 
 - Avisos da central: `POST /api/aviso-central`, protegido pela assinatura.
-- Preços e faixas: `servidor/produtos.mjs`. Ao mudar, reinicie o servidor (os produtos são enviados ao ligar) e ajuste o texto em `index.html`.
+- Preços e faixas: `servidor/produtos.mjs`. Ao mudar, reinicie o servidor (os produtos são enviados ao ligar) e ajuste o texto em `servidor/pagina.html`.
 - `servidor/central-wl.mjs` veio pronto da WL Central: não alterar.
 - A central de teste e os testes de integração ficam fora do repositório, porque tudo aqui é publicado.
 
