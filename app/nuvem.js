@@ -85,7 +85,7 @@ const NV=(()=>{
  async function entrou(para){st.app=null;abrindo=false;pag='';await situar();const h=para||casa();if(location.hash===h)render();else location.hash=h}
 
  function entrarR(r){
-  if(r.v){aviso('Entrando','Um instante.');api('entrar-link',{token:r.v}).then(()=>entrou()).catch(e=>aviso('Link inválido',esc(e.message),'<a class="btn" href="#entrar">Entrar com e-mail</a>'));return}
+  if(r.v){if(entrarR.usado===r.v)return;entrarR.usado=r.v;aviso('Entrando','Um instante.');api('entrar-link',{token:r.v}).then(()=>entrou()).catch(e=>aviso('Link inválido',esc(e.message),'<a class="btn" href="#entrar">Entrar com e-mail</a>'));return}
   if(eu){location.replace(casa());return}
   mostrar(caixa('Entrar','Para o responsável pela conta. Zelador e equipe entram pelo link que o responsável envia no WhatsApp.',`<form data-nv="entrar">${campo('email','E-mail',{t:'email',a:'username'})}${campo('senha','Senha',{t:'password',a:'current-password'})}${pe('Entrar')}</form><p class="mut" style="margin-top:14px;font-size:15px">Esqueceu a senha? Escreva para <a href="mailto:contato.educa.wl@gmail.com">contato.educa.wl@gmail.com</a> e enviamos um link para criar outra.${sit.cobranca==='central'?' Ainda não tem conta? <a href="#criar">Comece o teste grátis</a>.':''}</p>`),'Entrar')}
  enviarF.entrar=async d=>{await api('entrar',d);await entrou()};

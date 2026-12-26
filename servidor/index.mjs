@@ -14,7 +14,7 @@ import { calcular, FAIXAS, lerTorres, listaProdutos } from './produtos.mjs';
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const app = express(); app.set('trust proxy', 1); app.disable('x-powered-by'); app.use(compression());
 app.use((req, res, next) => {
-  res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Content-Security-Policy': "frame-ancestors 'none'", 'Permissions-Policy': 'geolocation=(), microphone=()' });
+  res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Content-Security-Policy': "frame-ancestors 'none'", 'Permissions-Policy': 'geolocation=(), microphone=(), payment=(), usb=()', 'X-Frame-Options': 'DENY', 'Cross-Origin-Opener-Policy': 'same-origin' });
   if (cfg.site.startsWith('https:')) res.set('Strict-Transport-Security', 'max-age=15552000'); next();
 });
 
@@ -56,7 +56,9 @@ api.use((req, res, next) => {
   /* Cabeçalho próprio: outro site não consegue mandar pedidos em nome da pessoa. */
   if (req.method !== 'GET' && req.headers['x-rxl'] !== '1') throw new Falha('Pedido recusado.', 403); next();
 });
-api.use(express.json({ limit: '25mb' }));
+/* Pedidos pequenos por padrão. Só o envio de registros com fotos pode ser grande; o aviso de morador, sem conta, tem limite menor. */
+const jsonPequeno = express.json({ limit: '200kb' }), jsonFotos = express.json({ limit: '25mb' }), jsonMorador = express.json({ limit: '6mb' });
+api.use((req, res, next) => (req.path === '/dados' ? jsonFotos : /^\/publico\/[^/]+\/[^/]+\/ocorrencia$/.test(req.path) ? jsonMorador : jsonPequeno)(req, res, next));
 api.use(async (req, res, next) => {
   try { await preparar(); } catch (e) { console.error('banco', e.code ?? e.message); throw new Falha('O sistema está em manutenção. Tente de novo em instantes.', 503); }
   if (Date.now() - conferiuEm > 36e5) { conferiuEm = Date.now(); cob.talvezConferir().catch(e => console.error('conferência', e.message)); }
@@ -83,14 +85,15 @@ api.post('/entrar', async (req, res) => {
   const u = await contas.entrar(req.body ?? {});
   if (u.papel === 'dono') await contas.darPasse(res, u.id);
   else if (!cfg.aberto && !await contas.temPasse(req)) throw new Falha('O Raio-X Limpeza está em configuração. O acesso será aberto em breve.', 503);
-  await contas.abrirSessao(res, { usuario: u.id });
+  /* A administração do site mexe no Financeiro: a sessão dela dura 1 dia. */
+  await contas.abrirSessao(res, { usuario: u.id, dias: u.papel === 'dono' ? 1 : 30 });
   /* Ao entrar, confere os pedidos da pessoa na central, sem fazer a pessoa esperar. */
   if (u.empresa_id && centralPronta) q('SELECT codigo FROM pedidos WHERE empresa_id=? AND codigo IS NOT NULL ORDER BY id DESC LIMIT 5', [u.empresa_id]).then(async l => { for (const p of l) await cob.atualizar(p.codigo); }).catch(e => console.error('conferência ao entrar', e.message));
   res.json({ ok: true, dono: u.papel === 'dono' });
 });
 api.post('/sair', async (req, res) => { await contas.sair(req, res); res.json({ ok: true }); });
 api.post('/entrar-link', async (req, res) => {
-  contas.limite('lnk:' + req.ip, 30, 15); const c = await contas.lerConvite('acesso', String(req.body?.token));
+  contas.limite('lnk:' + req.ip, 30, 15); const c = await contas.usarConvite('acesso', String(req.body?.token));
   await contas.abrirSessao(res, { empresa: c.empresa_id, pessoa: c.pessoa_id, dias: 180 }); res.json({ ok: true });
 });
 api.post('/nova-senha', async (req, res) => { contas.limite('sen:' + req.ip, 10, 15); await contas.trocarSenha(String(req.body?.token), req.body?.senha); res.json({ ok: true }); });
@@ -132,7 +135,8 @@ api.get('/admin/resumo', async (req, res) => res.json(await cob.resumoMes(req.qu
 api.get('/admin/vendas', async (req, res) => res.json(await cob.listarVendas(req.query)));
 api.get('/admin/ligacao', async (req, res) => {
   let central = null, erro = null; try { central = await cob.ping(); } catch (e) { erro = e.message; }
-  res.json({ cobranca: cfg.cobranca, aberta: vendaAberta, central, erro, aviso: `${cfg.site}/api/aviso-central`, produtos: listaProdutos() });
+  /* ip: confere na hospedagem que o limite de tentativas vê o endereço real de quem acessa. */
+  res.json({ cobranca: cfg.cobranca, aberta: vendaAberta, central, erro, aviso: `${cfg.site}/api/aviso-central`, produtos: listaProdutos(), ip: req.ip });
 });
 api.post('/admin/produtos', async (req, res) => res.json(await cob.enviarProdutos()));
 api.post('/admin/vendas/:codigo/cancelar', async (req, res) => { await cob.donoCancelar(req.params.codigo); res.json({ ok: true }); });
