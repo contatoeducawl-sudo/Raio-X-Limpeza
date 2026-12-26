@@ -34,4 +34,8 @@ A página do site é `servidor/pagina.html`. O `index.html` da raiz é só o avi
 - O navegador nunca decide preço, desconto nem acesso. O acesso só muda pelo que a central responde.
 - CPF e CNPJ não são gravados: ficam os 2 últimos números e um resumo com segredo do servidor.
 - Backups importados e dados recebidos passam por limpeza antes de serem usados.
+- Link de acesso da equipe vale uma vez só, por 7 dias. Gerar um novo derruba o anterior.
+- Sessão da administração do site dura 1 dia. Login tem limite de tentativas por e-mail e por endereço.
+- Pedidos sem conta aceitam no máximo 200 KB; aviso de morador, até 3 fotos de 1,5 MB.
+- Testes de segurança ficam fora do repositório, junto com os de integração (`seguranca.mjs`).
 - Nunca coloque chaves, senhas ou segredos neste repositório: ele é público.

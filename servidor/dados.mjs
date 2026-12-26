@@ -41,17 +41,17 @@ function formaCerta(t, j) {
 }
 
 /* ---- fotos: ficam em arquivo, fora da pasta do site ---- */
-async function guardarFoto(empresa, dado) {
-  const m = NOVA.exec(dado), b = Buffer.from(m[2], 'base64'); if (b.length > 4e6) throw new Falha('Foto grande demais.', 413);
+async function guardarFoto(empresa, dado, max = 4e6) {
+  const m = NOVA.exec(dado), b = Buffer.from(m[2], 'base64'); if (b.length > max) throw new Falha('Foto grande demais.', 413);
   const ext = b[0] === 0xff && b[1] === 0xd8 ? 'jpg' : b.subarray(1, 4).toString() === 'PNG' ? 'png' : b.subarray(8, 12).toString() === 'WEBP' ? 'webp' : null;
   if (!ext) throw new Falha('Arquivo de foto inválido.');
   const id = randomBytes(16).toString('hex'), pasta = path.join(cfg.fotos, String(empresa));
   await mkdir(pasta, { recursive: true }); await writeFile(path.join(pasta, `${id}.${ext}`), b);
   await q('INSERT INTO fotos VALUES (?,?,?,?)', [id, empresa, ext, Date.now()]); return `fotos/${id}.${ext}`;
 }
-async function trocarFotos(empresa, j) {
+async function trocarFotos(empresa, j, max) {
   for (const o of [j, j.conf]) if (o && typeof o === 'object') for (const k of IMGS) if (Array.isArray(o[k])) {
-    const l = []; for (const f of o[k]) l.push(f.startsWith('data:') ? await guardarFoto(empresa, f) : f); o[k] = l;
+    const l = []; for (const f of o[k]) l.push(f.startsWith('data:') ? await guardarFoto(empresa, f, max) : f); o[k] = l;
   }
 }
 export async function acharFoto(empresa, nome) {
@@ -101,7 +101,8 @@ export async function gravarDados(quem, lista) {
     const novo = m.x ? null : limpar(m.j); if (!m.x && (!novo || typeof novo !== 'object' || Array.isArray(novo) || !formaCerta(t, novo))) throw new Falha('Dados em formato inválido.');
     const r = await um('SELECT json,apagado FROM dados WHERE empresa_id=? AND tipo=? AND id=?', [emp, t, id]);
     regra(quem, t, id, novo && structuredClone(novo), r && !r.apagado ? JSON.parse(r.json) : null); // confere a permissão antes de guardar fotos
-    if (novo) await trocarFotos(emp, novo); prontos.push({ t, id, novo });
+    /* Aviso de morador (sem conta): fotos menores, para ninguém encher o disco. */
+    if (novo) await trocarFotos(emp, novo, quem.pessoa.id ? 4e6 : 1.5e6); prontos.push({ t, id, novo });
   }
   return transacao(async c => {
     await q('UPDATE empresas SET versao=versao+1 WHERE id=?', [emp], c); // trava a empresa: um gravador por vez
@@ -145,6 +146,6 @@ export async function avisoMorador(cod, area, b) {
   const e = await um('SELECT * FROM empresas WHERE cod=? AND acesso=1', [String(cod)]); if (!e) throw new Falha('Serviço pausado. Fale com o responsável.', 409);
   if (!await um("SELECT 1 AS x FROM dados WHERE empresa_id=? AND tipo='area' AND id=? AND apagado=0", [e.id, String(area)])) throw new Falha('Área não encontrada.', 404);
   const desc = texto(b.desc, 1000), agora = new Date(); if (!desc) throw new Falha('Conte o que aconteceu.');
-  const nome = texto(b.por, 80), oc = { data: hojeSP(), hora: agora.toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }), area: String(area), tipo: texto(b.tipo, 60) || 'Reclamação de morador', desc, fotos: (Array.isArray(b.fotos) ? b.fotos : []).slice(0, 4), st: 'aberta' };
+  const nome = texto(b.por, 80), oc = { data: hojeSP(), hora: agora.toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }), area: String(area), tipo: texto(b.tipo, 60) || 'Reclamação de morador', desc, fotos: (Array.isArray(b.fotos) ? b.fotos : []).slice(0, 3), st: 'aberta' };
   await gravarDados({ papel: 'equipe', empresa: e, pessoa: { id: '', nome: nome ? `Morador (${nome})` : 'Morador' } }, [{ t: 'oc', id: 'oc-' + randomBytes(6).toString('hex'), j: oc }]);
 }

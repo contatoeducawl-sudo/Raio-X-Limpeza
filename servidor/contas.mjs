@@ -26,21 +26,23 @@ export async function prepararDono() {
 }
 
 export async function abrirSessao(res, { usuario = null, empresa = null, pessoa = null, dias = 30 }) {
-  const t = novoToken(); await q('DELETE FROM sessoes WHERE expira<?', [Date.now()]);
+  const t = novoToken(); await q('DELETE FROM sessoes WHERE expira<?', [Date.now()]); await q('DELETE FROM convites WHERE expira<?', [Date.now()]);
   await q('INSERT INTO sessoes VALUES (?,?,?,?,?)', [resumoToken(t), usuario, empresa, pessoa, Date.now() + dias * DIA]);
   res.cookie('rxl', t, { httpOnly: true, sameSite: 'lax', secure: cfg.site.startsWith('https:'), maxAge: dias * DIA, path: '/' });
 }
 const lerCookie = (req, nome = 'rxl') => new RegExp(`(?:^|;\\s*)${nome}=([\\w-]{20,60})`).exec(req.headers.cookie ?? '')?.[1];
 /* Passe da administração, separado da sessão: com o site bloqueado, ela pode testar entrando como cliente no mesmo navegador. */
 export async function darPasse(res, usuario) {
-  const t = novoToken(); await q('INSERT INTO sessoes VALUES (?,?,NULL,NULL,?)', [resumoToken(t), usuario, Date.now() + 7 * DIA]);
-  res.cookie('rxl_passe', t, { httpOnly: true, sameSite: 'lax', secure: cfg.site.startsWith('https:'), maxAge: 7 * DIA, path: '/' });
+  const t = novoToken(); await q('INSERT INTO sessoes VALUES (?,?,NULL,NULL,?)', [resumoToken(t), usuario, Date.now() + DIA]);
+  res.cookie('rxl_passe', t, { httpOnly: true, sameSite: 'lax', secure: cfg.site.startsWith('https:'), maxAge: DIA, path: '/' });
 }
 export async function temPasse(req) {
   const t = lerCookie(req, 'rxl_passe');
   return !!t && !!await um("SELECT 1 AS x FROM sessoes s JOIN usuarios u ON u.id=s.usuario_id WHERE s.token=? AND s.expira>? AND u.papel='dono'", [resumoToken(t), Date.now()]);
 }
-export async function sair(req, res) { const t = lerCookie(req); if (t) await q('DELETE FROM sessoes WHERE token=?', [resumoToken(t)]); res.clearCookie('rxl', { path: '/' }); }
+export async function sair(req, res) {
+  for (const nome of ['rxl', 'rxl_passe']) { const t = lerCookie(req, nome); if (t) await q('DELETE FROM sessoes WHERE token=?', [resumoToken(t)]); res.clearCookie(nome, { path: '/' }); }
+}
 
 /* Quem está pedindo. Devolve null ou { papel, usuario, empresa, pessoa }. O papel vem sempre do banco. */
 export async function quem(req) {
@@ -96,10 +98,15 @@ export async function lerConvite(tipo, t) {
   const c = await um('SELECT * FROM convites WHERE token=? AND tipo=? AND expira>?', [resumoToken(t), tipo, Date.now()]);
   if (!c) throw new Falha('Este link não vale mais. Peça um novo.', 410); return c;
 }
+/* O link de acesso da equipe vale uma vez só: se for encaminhado depois de usado, não abre nada. */
+export async function usarConvite(tipo, t) {
+  const c = await lerConvite(tipo, t), r = await q('DELETE FROM convites WHERE token=?', [c.token]);
+  if (!r.affectedRows) throw new Falha('Este link não vale mais. Peça um novo.', 410); return c;
+}
 export async function trocarSenha(t, senha) {
-  const c = await lerConvite('senha', t), h = await cifrar(senhaBoa(senha));
+  const h = await cifrar(senhaBoa(senha)), c = await usarConvite('senha', t);
   await q('UPDATE usuarios SET senha=? WHERE id=?', [h, c.usuario_id]);
-  await q('DELETE FROM sessoes WHERE usuario_id=?', [c.usuario_id]); await q('DELETE FROM convites WHERE token=?', [c.token]);
+  await q('DELETE FROM sessoes WHERE usuario_id=?', [c.usuario_id]);
 }
 /* Limite simples de tentativas, por processo. */
 const conta = new Map();
