@@ -1,0 +1,18 @@
+{
+  "name": "raio-x-limpeza",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "servidor/index.mjs",
+  "scripts": {
+    "start": "node servidor/index.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "compression": "^1.8.0",
+    "express": "^5.1.0",
+    "mysql2": "^3.11.0"
+  }
+}
