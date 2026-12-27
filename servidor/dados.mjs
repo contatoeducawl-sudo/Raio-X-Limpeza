@@ -54,6 +54,8 @@ async function trocarFotos(empresa, j, max) {
     const l = []; for (const f of o[k]) l.push(f.startsWith('data:') ? await guardarFoto(empresa, f, max) : f); o[k] = l;
   }
 }
+/* Para a administração do site, que pode abrir qualquer condomínio. */
+export async function empresaDaFoto(nome) { return (await um('SELECT empresa_id FROM fotos WHERE id=?', [String(nome).slice(0, 32)]))?.empresa_id ?? 0; }
 export async function acharFoto(empresa, nome) {
   const m = /^([0-9a-f]{32})\.(jpg|png|webp)$/.exec(nome), f = m && await um('SELECT * FROM fotos WHERE id=? AND empresa_id=?', [m[1], empresa]);
   return f ? path.join(cfg.fotos, String(empresa), `${f.id}.${f.ext}`) : null;
@@ -71,6 +73,7 @@ const proibido = () => { throw new Falha('O seu acesso não permite essa mudanç
 function regra(quem, t, id, novo, velho) {
   const p = quem.papel, eu = quem.pessoa.id;
   if (t === 'ex') {
+    if (quem.suporte) throw new Falha('Registrar e conferir limpeza é só para a equipe do condomínio.', 403);
     if (!novo) proibido();
     if (!velho) {
       if (p !== 'equipe') proibido();
