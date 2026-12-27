@@ -11,6 +11,7 @@ import * as cob from './cobranca.mjs';
 import * as cort from './cortesias.mjs';
 import * as painel from './painel.mjs';
 import * as dados from './dados.mjs';
+import * as guarda from './guarda.mjs';
 import { calcular, FAIXAS, lerTorres, listaProdutos } from './produtos.mjs';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -42,7 +43,7 @@ for (const p of ['img', 'fonts', 'vendor', 'app']) app.use('/' + p, express.stat
 
 /* ---- avisos da central: público, protegido pela assinatura ---- */
 let conferiuEm = 0;
-const conferir = () => cort.conferirCortesias().catch(e => console.error('cortesias', e.message)).then(cob.talvezConferir).catch(e => console.error('conferência', e.message));
+const conferir = () => cort.conferirCortesias().catch(e => console.error('cortesias', e.message)).then(cob.talvezConferir).catch(e => console.error('conferência', e.message)).then(guarda.apagarVencidos).catch(e => console.error('guarda', e.message));
 app.all('/api/aviso-central', express.text({ type: () => true, limit: '1mb' }), async (req, res) => {
   if (req.method !== 'POST') return res.status(405).end();
   let a = null; try { a = await cob.central.lerAviso(typeof req.body === 'string' ? req.body : '', req.headers); } catch { /* corpo que não é JSON */ }
@@ -73,7 +74,7 @@ const dono = (req, res, next) => { if (!req.quem) throw new Falha('Entre na sua 
 const comAcesso = async (req, res, next) => { if (!req.quem.suporte && !req.quem.empresa.acesso) throw new Falha('Serviço pausado. Fale com o responsável.', 402, { pausado: true }); next(); };
 const eu = k => !k ? null : { papel: k.papel, dono: !!k.dono, responsavel: !!k.responsavel, nome: k.dono ? k.usuario.nome : k.pessoa.nome, pessoa: k.pessoa?.id ?? null, empresa: k.empresa?.nome ?? null, tipo: k.empresa?.tipo ?? null, cod: k.empresa?.cod ?? null, acesso: !!k.empresa?.acesso };
 
-api.get('/situacao', (req, res) => res.json({ cobranca: vendaAberta ? 'central' : 'fechada', faixas: FAIXAS.map(({ codigo, nome, valor, ate }) => ({ codigo, nome, valor, ate: Number.isFinite(ate) ? ate : null })), eu: eu(req.quem) }));
+api.get('/situacao', (req, res) => res.json({ cobranca: vendaAberta ? 'central' : 'fechada', guarda: guarda.PRAZO, faixas: FAIXAS.map(({ codigo, nome, valor, ate }) => ({ codigo, nome, valor, ate: Number.isFinite(ate) ? ate : null })), eu: eu(req.quem) }));
 
 api.post('/calcular', async (req, res) => res.json(calcular(lerTorres(req.body?.torres), req.quem?.empresa?.tipo ?? req.body?.tipo, req.quem?.responsavel ? await cob.pctNaCobranca(req.quem.empresa.id) : 0)));
 
@@ -127,6 +128,11 @@ app.get('/fotos/:nome', async (req, res) => {
 api.get('/publico/:cod/:area', async (req, res) => res.json(await dados.publico(req.params.cod, req.params.area)));
 api.post('/publico/:cod/:area/ocorrencia', async (req, res) => { contas.limite('oc:' + req.ip, 6, 15); await dados.avisoMorador(req.params.cod, req.params.area, req.body ?? {}); res.json({ ok: true }); });
 
+/* tempo de guarda: o responsável baixa as próprias fotos mesmo com o uso pausado */
+const daGuarda = [pessoa, (req, res, next) => { if (req.quem.papel !== 'admin') throw new Falha('Só a administração do condomínio pode fazer isso.', 403); next(); }, (req, res, next) => req.quem.responsavel ? next() : comAcesso(req, res, next)];
+api.get('/guarda', daGuarda, async (req, res) => res.json(await guarda.aviso(req.quem.empresa.id)));
+api.get('/guarda/fotos.zip', daGuarda, async (req, res) => { contas.limite('zip:' + req.quem.empresa.id, 20, 60); await guarda.baixarFotos(req.quem.empresa.id, String(req.query.de), String(req.query.ate), res); });
+
 /* minha assinatura */
 api.get('/conta', responsavel, async (req, res) => {
   if (req.query.conferir && centralPronta) {
@@ -160,6 +166,7 @@ api.get('/admin/ligacao', async (req, res) => {
   res.json({ cobranca: cfg.cobranca, aberta: vendaAberta, central, erro, aviso: `${cfg.site}/api/aviso-central`, produtos: listaProdutos(), ip: req.ip });
 });
 const empresaDe = async codigo => (await um('SELECT empresa_id FROM pedidos WHERE codigo=?', [codigo]))?.empresa_id ?? null;
+api.get('/admin/guarda', async (req, res) => res.json(await guarda.situacao()));
 api.post('/admin/produtos', async (req, res) => res.json(await cob.enviarProdutos()));
 api.post('/admin/vendas/:codigo/cancelar', async (req, res) => { await cob.donoCancelar(req.params.codigo); await painel.anotar(`Cancelou a venda ${req.params.codigo}`, await empresaDe(req.params.codigo)); res.json({ ok: true }); });
 api.post('/admin/vendas/:codigo/estornar', async (req, res) => { await cob.donoDevolver(req.params.codigo); await painel.anotar(`Estornou a venda ${req.params.codigo}`, await empresaDe(req.params.codigo)); res.json({ ok: true }); });
