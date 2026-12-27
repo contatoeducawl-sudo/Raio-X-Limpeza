@@ -20,13 +20,17 @@ export function lerTorres(l) {
     return { nome: texto(t.nome, 60) || `Torre ${i + 1}`, unidades };
   });
 }
-/* Das torres sai tudo: a faixa, a quantidade, o desconto e o total. O navegador só informa nome e unidades. */
-export function calcular(torres, tipo) {
+/* A central recusa cobrança abaixo deste valor. */
+const MINIMO = 500;
+/* Das torres sai tudo: a faixa, a quantidade, o desconto e o total. O navegador só informa nome e unidades.
+   cortesia: desconto (%) dado pela administração do site, aplicado sobre o que a pessoa pagaria. */
+export function calcular(torres, tipo, cortesia = 0) {
   const itens = []; let cheio = 0;
   for (const f of FAIXAS) {
     const n = torres.filter(t => FAIXAS.find(x => t.unidades <= x.ate) === f).length;
     if (n) { itens.push({ produto: f.codigo, quantidade: n }); cheio += Math.round(f.valor * 100) * n; }
   }
-  const pct = descontoPct(tipo, torres.length), desc = Math.round(cheio * pct / 100);
-  return { itens, pct, cheio: cheio / 100, desconto: desc / 100, valor: (cheio - desc) / 100 };
+  const pct = descontoPct(tipo, torres.length), adm = Math.round(cheio * pct / 100);
+  const desc = cortesia ? cheio - Math.max(MINIMO, Math.round((cheio - adm) * (100 - cortesia) / 100)) : adm;
+  return { itens, pct, cortesia, cheio: cheio / 100, desconto: desc / 100, valor: (cheio - desc) / 100 };
 }

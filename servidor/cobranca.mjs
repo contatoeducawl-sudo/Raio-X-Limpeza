@@ -2,13 +2,13 @@
 import { createHmac, randomBytes } from 'node:crypto';
 import { cfg, centralPronta, vendaAberta } from './config.mjs';
 import { CentralWL, ErroCentral } from './central-wl.mjs';
-import { comTrava, Falha, q, transacao, um } from './banco.mjs';
+import { comTrava, Falha, q, recalcularAcesso, transacao, um } from './banco.mjs';
 import { calcular, lerTorres, listaProdutos } from './produtos.mjs';
 
 export const central = new CentralWL(cfg.central.url, cfg.central.chave, cfg.central.segredo);
 const FORMAS = ['UNDEFINED', 'PIX', 'BOLETO', 'CREDIT_CARD'], FIM = ['cancelada', 'estornada', 'devolvendo', 'recusada'];
 const DE_NOVO = 'Não conseguimos falar com o sistema de cobrança. Tente de novo em instantes.';
-const diaSP = (n = 0) => new Date(Date.now() - n * 864e5).toLocaleDateString('sv', { timeZone: 'America/Sao_Paulo' });
+export const diaSP = (n = 0) => new Date(Date.now() - n * 864e5).toLocaleDateString('sv', { timeZone: 'America/Sao_Paulo' });
 
 /* Traduz o erro da central: recusa vira mensagem para a pessoa; queda ou chave errada vira "tente de novo". */
 export function traduzir(e) {
@@ -41,12 +41,37 @@ export async function gravar(r) {
       [r.codigo, r.situacao, r.acesso === true ? 1 : 0, r.acesso_ate ?? null, r.teste_ate ?? null, r.vencimento ?? null, r.pago_em ?? null, r.link ?? null, r.estorno_link ?? null, r.nota_fiscal ?? null,
         r.valor ?? p.valor, JSON.stringify((r.itens ?? []).map(({ produto, quantidade }) => ({ produto, quantidade }))), Date.now(), p.id], c);
     if (r.teste_ate) { await q('INSERT IGNORE INTO testes_usados VALUES (?,?)', [p.doc_resumo, Date.now()], c); await q('UPDATE empresas SET teste_usado=1 WHERE id=?', [p.empresa_id], c); }
-    /* A empresa tem acesso se ALGUM pedido dela, novo ou antigo, ainda libera. */
-    await q('UPDATE empresas SET acesso=(SELECT COALESCE(MAX(acesso),0) FROM pedidos WHERE empresa_id=?) WHERE id=?', [p.empresa_id, p.empresa_id], c);
+    await recalcularAcesso(p.empresa_id, c);
   });
 }
 /* Pergunta à central e grava, um de cada vez por pedido, para uma resposta velha nunca cobrir uma nova. */
 export const atualizar = codigo => comTrava(`ped:${codigo}`, async () => { const r = await central.consultar(codigo); await gravar(r); return r; });
+
+/* ---- cortesia (as regras estão em cortesias.mjs) ---- */
+const cortesiaDe = empresa => um("SELECT pct,ate,situacao FROM cortesias WHERE empresa_id=? ORDER BY id DESC LIMIT 1", [empresa]);
+/* Desconto que entra no valor cobrado. Isenção não passa pela central, então não conta aqui. */
+export async function pctNaCobranca(empresa) { const c = await cortesiaDe(empresa); return c?.situacao === 'ativa' && c.pct < 100 ? c.pct : 0; }
+/* Quem está isento só assina na última semana, para o uso não parar enquanto o pagamento é confirmado. */
+const isentoAinda = c => c?.situacao === 'ativa' && c.pct === 100 && (!c.ate || c.ate > diaSP(-7));
+const acharNaCentral = async referencia => (await chamar(() => central.listar({ referencia }))).vendas?.find(v => v.referencia === referencia);
+
+/* Assinatura em vigor da empresa, com código. Se a central caiu no meio da compra, descobre se ela chegou a ser criada. */
+export async function assinaturaAtual(empresa) {
+  const p = await um('SELECT * FROM pedidos WHERE empresa_id=? AND situacao NOT IN (?) ORDER BY id DESC LIMIT 1', [empresa, FIM]);
+  if (!p || p.codigo) return p;
+  const achado = await acharNaCentral(p.referencia);
+  if (!achado) { await q("UPDATE pedidos SET situacao='recusada', atualizado=? WHERE id=?", [Date.now(), p.id]); return null; }
+  await chamar(() => atualizar(achado.codigo)); return um('SELECT * FROM pedidos WHERE id=? AND situacao NOT IN (?)', [p.id, FIM]);
+}
+export async function encerrarNaCentral(codigo) { await chamar(() => central.cancelar(codigo)); await chamar(() => atualizar(codigo)); }
+/* Deixa a cobrança em aberto e as próximas com o desconto que vale agora. Só chama a central se o valor estiver diferente. */
+export async function acertarValor(empresa) {
+  const p = await um('SELECT * FROM pedidos WHERE empresa_id=? AND codigo IS NOT NULL AND situacao NOT IN (?) ORDER BY id DESC LIMIT 1', [empresa, FIM]); if (!p) return;
+  const e = await um('SELECT tipo,torres FROM empresas WHERE id=?', [empresa]), torres = JSON.parse(e.torres); if (!torres.length) return;
+  const k = calcular(torres, e.tipo, await pctNaCobranca(empresa)); if (k.desconto === Number(p.desconto)) return;
+  await chamar(() => central.alterar(p.codigo, { itens: k.itens, desconto: k.desconto }));
+  await q('UPDATE pedidos SET desconto=? WHERE id=?', [k.desconto, p.id]); await chamar(() => atualizar(p.codigo));
+}
 
 /* ---- assinar ---- */
 export async function assinar(quem, b) {
@@ -54,12 +79,14 @@ export async function assinar(quem, b) {
   const doc = lerDocumento(b.documento), torres = lerTorres(b.torres), resumo = resumoDoc(doc);
   const forma = FORMAS.includes(b.forma) ? b.forma : 'UNDEFINED', emp = quem.empresa;
   return comTrava(`ass:${emp.id}`, async () => {
-    const k = calcular(torres, emp.tipo), itens = JSON.stringify(k.itens);
+    const cort = await cortesiaDe(emp.id);
+    if (isentoAinda(cort)) throw new Falha('A sua conta tem isenção por cortesia. Você não precisa assinar agora.', 409);
+    const k = calcular(torres, emp.tipo, await pctNaCobranca(emp.id)), itens = JSON.stringify(k.itens);
     let p = await um('SELECT * FROM pedidos WHERE empresa_id=? AND situacao NOT IN (?) ORDER BY id DESC LIMIT 1', [emp.id, FIM]);
     if (p?.codigo) return { ja: true, id: p.id, link: p.link, acesso: !!p.acesso };
     if (p && (p.doc_resumo !== resumo || p.itens !== itens || Number(p.desconto) !== k.desconto)) {
       /* A central caiu no meio da compra anterior e a pessoa mudou os dados: descobre se ela chegou a ser criada. */
-      const achado = (await chamar(() => central.listar({ referencia: p.referencia }))).vendas?.find(v => v.referencia === p.referencia);
+      const achado = await acharNaCentral(p.referencia);
       if (achado) { await atualizar(achado.codigo); return { ja: true, id: p.id, link: achado.link, acesso: !!achado.acesso }; }
       await q("UPDATE pedidos SET situacao='recusada', atualizado=? WHERE id=?", [Date.now(), p.id]); p = null;
     }
@@ -96,7 +123,7 @@ export async function mudarTorres(quem, b) {
   return comTrava(`ass:${emp.id}`, async () => {
     const p = await um('SELECT * FROM pedidos WHERE empresa_id=? AND codigo IS NOT NULL AND situacao NOT IN (?) ORDER BY id DESC LIMIT 1', [emp.id, FIM]);
     if (!p) throw new Falha('Não há assinatura ativa para mudar.', 409);
-    const k = calcular(torres, emp.tipo);
+    const k = calcular(torres, emp.tipo, await pctNaCobranca(emp.id));
     const r = await chamar(() => central.alterar(p.codigo, { itens: k.itens, ...(k.desconto || Number(p.desconto) ? { desconto: k.desconto } : {}) }));
     if (Math.round(r.valor * 100) !== Math.round(k.valor * 100)) console.error('valor da central diferente do esperado', p.referencia, r.valor, k.valor);
     await atualizar(p.codigo);
@@ -123,9 +150,10 @@ export async function devolver(quem, id) {
 export async function minhaConta(quem) {
   const e = await um('SELECT nome,tipo,torres,acesso,teste_usado FROM empresas WHERE id=?', [quem.empresa.id]);
   const l = await q("SELECT * FROM pedidos WHERE empresa_id=? AND NOT (situacao='recusada') ORDER BY id DESC", [quem.empresa.id]);
-  const torres = JSON.parse(e.torres), atual = l.find(p => p.codigo && !FIM.includes(p.situacao));
+  const torres = JSON.parse(e.torres), atual = l.find(p => p.codigo && !FIM.includes(p.situacao)), cort = await cortesiaDe(quem.empresa.id);
   return {
-    empresa: e.nome, tipo: e.tipo, acesso: !!e.acesso, teste_usado: !!e.teste_usado, aberta: vendaAberta, torres, conta: torres.length ? calcular(torres, e.tipo) : null, atual: atual?.id ?? null,
+    empresa: e.nome, tipo: e.tipo, acesso: !!e.acesso, teste_usado: !!e.teste_usado, aberta: vendaAberta, torres, conta: torres.length ? calcular(torres, e.tipo, await pctNaCobranca(quem.empresa.id)) : null,
+    cortesia: cort && cort.situacao !== 'trocada' ? { pct: cort.pct, ate: cort.ate, ativa: cort.situacao === 'ativa', assinar: !isentoAinda(cort) } : null, atual: atual?.id ?? null,
     pedidos: l.map(p => ({ id: p.id, codigo: p.codigo, situacao: p.situacao, acesso: !!p.acesso, acesso_ate: p.acesso_ate, teste_ate: p.teste_ate, vencimento: p.vencimento, pago_em: p.pago_em, valor: Number(p.valor), itens: JSON.parse(p.itens),
       link: p.link, estorno_link: p.estorno_link, nota_fiscal: p.nota_fiscal, doc_final: p.doc_final, criado: p.criado, cancelavel: !!p.codigo && !FIM.includes(p.situacao), devolvivel: podeDevolver(p) }))
   };
