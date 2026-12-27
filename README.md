@@ -20,6 +20,7 @@ A página do site é `servidor/pagina.html`. O `index.html` da raiz é só o avi
 | `SEGREDO_SITE` | texto aleatório com 32 letras ou mais; não trocar depois, porque é ele que reconhece quem já usou o teste grátis |
 | `SITE_URL` | endereço do site, padrão `https://raio-xlimpeza.com.br` |
 | `DB_HOST`, `DB_PORT`, `DB_NOME`, `DB_USER`, `DB_SENHA` | banco MySQL; as tabelas são criadas sozinhas |
+| `DATABASE_URL` | alternativa às `DB_*`: a Hostinger grava sozinha ao criar o banco pelo painel |
 | `ADMIN_EMAIL`, `ADMIN_SENHA` | conta que abre o painel administrativo (senha com 10 letras ou mais) |
 | `PASTA_FOTOS` | pasta das fotos, fora da pasta do site; padrão `~/raio-x-limpeza-fotos` |
 
