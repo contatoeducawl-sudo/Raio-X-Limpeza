@@ -31,6 +31,13 @@ A página do site é `servidor/pagina.html`. O `index.html` da raiz é só o avi
 - `servidor/central-wl.mjs` veio pronto da WL Central: não alterar.
 - A central de teste e os testes de integração ficam fora do repositório, porque tudo aqui é publicado.
 
+## Tempo de guarda
+
+- Fotos por 90 dias e textos por 1 ano, em `servidor/guarda.mjs` (`PRAZO`). Uma vez por dia o servidor apaga de vez o que venceu. Ficam as ocorrências abertas e a última vez de cada serviço periódico.
+- O painel do condomínio avisa 15 dias antes, com botão para baixar as fotos em ZIP. O responsável baixa mesmo com o uso pausado.
+- Ao mudar o prazo, ajuste o texto de privacidade em `servidor/pagina.html`.
+- O backup é o da hospedagem. `PASTA_FOTOS` precisa ficar dentro da conta de hospedagem para entrar nele.
+
 ## Segurança
 
 - Na demonstração, os dados ficam só no navegador. Para clientes, ficam no servidor, separados por empresa, e cada perfil só faz o que pode.

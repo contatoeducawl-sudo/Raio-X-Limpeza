@@ -8,7 +8,7 @@
     "start": "node servidor/index.mjs"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=20.15"
   },
   "dependencies": {
     "compression": "^1.8.0",
