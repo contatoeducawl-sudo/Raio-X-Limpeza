@@ -8,6 +8,7 @@ import { cfg, centralPronta, vendaAberta } from './config.mjs';
 import { Falha, preparar, q, um } from './banco.mjs';
 import * as contas from './contas.mjs';
 import * as cob from './cobranca.mjs';
+import * as cort from './cortesias.mjs';
 import * as dados from './dados.mjs';
 import { calcular, FAIXAS, lerTorres, listaProdutos } from './produtos.mjs';
 
@@ -40,6 +41,7 @@ for (const p of ['img', 'fonts', 'vendor', 'app']) app.use('/' + p, express.stat
 
 /* ---- avisos da central: público, protegido pela assinatura ---- */
 let conferiuEm = 0;
+const conferir = () => cort.conferirCortesias().catch(e => console.error('cortesias', e.message)).then(cob.talvezConferir).catch(e => console.error('conferência', e.message));
 app.all('/api/aviso-central', express.text({ type: () => true, limit: '1mb' }), async (req, res) => {
   if (req.method !== 'POST') return res.status(405).end();
   let a = null; try { a = await cob.central.lerAviso(typeof req.body === 'string' ? req.body : '', req.headers); } catch { /* corpo que não é JSON */ }
@@ -61,7 +63,7 @@ const jsonPequeno = express.json({ limit: '200kb' }), jsonFotos = express.json({
 api.use((req, res, next) => (req.path === '/dados' ? jsonFotos : /^\/publico\/[^/]+\/[^/]+\/ocorrencia$/.test(req.path) ? jsonMorador : jsonPequeno)(req, res, next));
 api.use(async (req, res, next) => {
   try { await preparar(); } catch (e) { console.error('banco', e.code ?? e.message); throw new Falha('O sistema está em manutenção. Tente de novo em instantes.', 503); }
-  if (Date.now() - conferiuEm > 36e5) { conferiuEm = Date.now(); cob.talvezConferir().catch(e => console.error('conferência', e.message)); }
+  if (Date.now() - conferiuEm > 36e5) { conferiuEm = Date.now(); conferir(); }
   req.quem = await contas.quem(req); next();
 });
 const pessoa = (req, res, next) => { if (!req.quem || req.quem.dono) throw new Falha('Entre na sua conta.', 401); next(); };
@@ -72,7 +74,7 @@ const eu = k => !k ? null : { papel: k.papel, dono: !!k.dono, responsavel: !!k.r
 
 api.get('/situacao', (req, res) => res.json({ cobranca: vendaAberta ? 'central' : 'fechada', faixas: FAIXAS.map(({ codigo, nome, valor, ate }) => ({ codigo, nome, valor, ate: Number.isFinite(ate) ? ate : null })), eu: eu(req.quem) }));
 
-api.post('/calcular', (req, res) => res.json(calcular(lerTorres(req.body?.torres), req.body?.tipo)));
+api.post('/calcular', async (req, res) => res.json(calcular(lerTorres(req.body?.torres), req.quem?.empresa?.tipo ?? req.body?.tipo, req.quem?.responsavel ? await cob.pctNaCobranca(req.quem.empresa.id) : 0)));
 
 api.post('/cadastro', async (req, res) => {
   if (!vendaAberta) throw new Falha('Em breve. Os cadastros ainda não estão abertos.', 403);
@@ -129,8 +131,12 @@ api.post('/torres', responsavel, async (req, res) => res.json(await cob.mudarTor
 api.post('/pedidos/:id/cancelar', responsavel, async (req, res) => { await cob.cancelar(req.quem, req.params.id); res.json({ ok: true }); });
 api.post('/pedidos/:id/devolver', responsavel, async (req, res) => { await cob.devolver(req.quem, req.params.id); res.json({ ok: true }); });
 
-/* financeiro: administração do site */
+/* painel da administração do site: clientes, cortesias e financeiro */
 api.use('/admin', dono);
+api.get('/admin/clientes', async (req, res) => res.json(await cort.clientes(req.query)));
+api.get('/admin/cortesias', async (req, res) => res.json(await cort.listar()));
+api.post('/admin/cortesias', async (req, res) => res.json(await cort.conceder(req.body ?? {})));
+api.post('/admin/cortesias/:id/encerrar', async (req, res) => res.json(await cort.encerrar(req.params.id)));
 api.get('/admin/resumo', async (req, res) => res.json(await cob.resumoMes(req.query.mes)));
 api.get('/admin/vendas', async (req, res) => res.json(await cob.listarVendas(req.query)));
 api.get('/admin/ligacao', async (req, res) => {
@@ -164,4 +170,4 @@ async function aoLigar() {
   if (centralPronta && !produtosOk) try { await cob.enviarProdutos(); produtosOk = true; console.log('produtos enviados à central'); } catch (e) { console.error('produtos', e.message); }
 }
 aoLigar(); setInterval(() => { if (!donoOk || (centralPronta && !produtosOk)) aoLigar(); }, 6e4).unref();
-setInterval(() => cob.talvezConferir().catch(e => console.error('conferência', e.message)), 36e5).unref();
+setInterval(conferir, 36e5).unref();

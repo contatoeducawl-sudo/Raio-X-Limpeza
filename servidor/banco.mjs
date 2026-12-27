@@ -30,6 +30,9 @@ const TABELAS = [
     versao BIGINT NOT NULL, criado BIGINT NOT NULL, apagado TINYINT NOT NULL DEFAULT 0,
     PRIMARY KEY (empresa_id, tipo, id), KEY (empresa_id, versao), KEY (empresa_id, area, dia))`,
   `CREATE TABLE IF NOT EXISTS fotos (id CHAR(32) PRIMARY KEY, empresa_id INT NOT NULL, ext VARCHAR(5) NOT NULL, criado BIGINT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS cortesias (
+    id INT AUTO_INCREMENT PRIMARY KEY, empresa_id INT NOT NULL, pct TINYINT NOT NULL, inicio CHAR(10) NOT NULL, ate CHAR(10) NULL, motivo VARCHAR(200) NOT NULL DEFAULT '',
+    situacao VARCHAR(12) NOT NULL DEFAULT 'ativa', criado BIGINT NOT NULL, encerrado BIGINT NULL, KEY (empresa_id, situacao))`,
   `CREATE TABLE IF NOT EXISTS ajustes (chave VARCHAR(40) PRIMARY KEY, valor VARCHAR(400) NOT NULL)`
 ];
 let pronto = null;
@@ -46,6 +49,9 @@ export async function transacao(fn) {
   catch (e) { await c.rollback().catch(() => {}); throw e; }
   finally { c.release(); }
 }
+/* A empresa tem acesso se ALGUM pedido dela, novo ou antigo, ainda libera, ou se está isenta por cortesia. */
+export const recalcularAcesso = (empresa, c = pool) => q(`UPDATE empresas SET acesso=GREATEST((SELECT COALESCE(MAX(acesso),0) FROM pedidos WHERE empresa_id=?),
+  EXISTS(SELECT 1 FROM cortesias WHERE empresa_id=? AND situacao='ativa' AND pct=100)) WHERE id=?`, [empresa, empresa, empresa], c);
 /* Fila por nome, válida mesmo com mais de um processo do servidor no ar. */
 export async function comTrava(nome, fn) {
   const c = await pool.getConnection(); let ok = false;

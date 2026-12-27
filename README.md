@@ -20,10 +20,12 @@ A página do site é `servidor/pagina.html`. O `index.html` da raiz é só o avi
 | `SEGREDO_SITE` | texto aleatório com 32 letras ou mais; não trocar depois, porque é ele que reconhece quem já usou o teste grátis |
 | `SITE_URL` | endereço do site, padrão `https://raio-xlimpeza.com.br` |
 | `DB_HOST`, `DB_PORT`, `DB_NOME`, `DB_USER`, `DB_SENHA` | banco MySQL; as tabelas são criadas sozinhas |
-| `ADMIN_EMAIL`, `ADMIN_SENHA` | conta que abre o Financeiro (senha com 10 letras ou mais) |
+| `ADMIN_EMAIL`, `ADMIN_SENHA` | conta que abre o painel administrativo (senha com 10 letras ou mais) |
 | `PASTA_FOTOS` | pasta das fotos, fora da pasta do site; padrão `~/raio-x-limpeza-fotos` |
 
 - Avisos da central: `POST /api/aviso-central`, protegido pela assinatura.
+- Painel administrativo (`#clientes`, `#cortesias`, `#financeiro`): só a conta de administração entra. As regras de cortesia ficam em `servidor/cortesias.mjs`.
+- Desconto de 1 a 99% é aplicado depois do desconto de administradora e vai para a central em reais; a cobrança mínima é R$ 5,00. Isenção (100%) não passa pela central: o acesso é liberado aqui, mesmo com `COBRANCA=fechada`. Uma conferência de hora em hora termina o que venceu e volta o valor ao normal.
 - Preços e faixas: `servidor/produtos.mjs`. Ao mudar, reinicie o servidor (os produtos são enviados ao ligar) e ajuste o texto em `servidor/pagina.html`.
 - `servidor/central-wl.mjs` veio pronto da WL Central: não alterar.
 - A central de teste e os testes de integração ficam fora do repositório, porque tudo aqui é publicado.

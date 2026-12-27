@@ -29,7 +29,7 @@ p{color:#b8251a;margin:.75rem 0 0}
 document.getElementById('f').addEventListener('submit',async ev=>{
   ev.preventDefault();const e=document.getElementById('e');e.hidden=true;let m='Sem conexão. Tente de novo.';
   try{const r=await fetch('/api/entrar',{method:'POST',headers:{'Content-Type':'application/json','X-RXL':'1'},body:JSON.stringify(Object.fromEntries(new FormData(ev.target)))});
-    if(r.ok){location.href='/#financeiro';return}m=(await r.json()).erro}catch(x){}
+    if(r.ok){location.href='/#clientes';return}m=(await r.json()).erro}catch(x){}
   e.textContent=m;e.hidden=false});
 </script>
 </body>
