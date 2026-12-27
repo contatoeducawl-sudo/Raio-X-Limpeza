@@ -12,6 +12,8 @@ import * as cort from './cortesias.mjs';
 import * as painel from './painel.mjs';
 import * as dados from './dados.mjs';
 import * as guarda from './guarda.mjs';
+import * as relatorios from './relatorios.mjs';
+import { enviarEmail } from './email.mjs';
 import { calcular, FAIXAS, lerTorres, listaProdutos } from './produtos.mjs';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -43,7 +45,7 @@ for (const p of ['img', 'fonts', 'vendor', 'app']) app.use('/' + p, express.stat
 
 /* ---- avisos da central: público, protegido pela assinatura ---- */
 let conferiuEm = 0;
-const conferir = () => cort.conferirCortesias().catch(e => console.error('cortesias', e.message)).then(cob.talvezConferir).catch(e => console.error('conferência', e.message)).then(guarda.apagarVencidos).catch(e => console.error('guarda', e.message));
+const conferir = () => cort.conferirCortesias().catch(e => console.error('cortesias', e.message)).then(cob.talvezConferir).catch(e => console.error('conferência', e.message)).then(relatorios.enviarPendentes).catch(e => console.error('relatórios', e.message)).then(guarda.apagarVencidos).catch(e => console.error('guarda', e.message));
 app.all('/api/aviso-central', express.text({ type: () => true, limit: '1mb' }), async (req, res) => {
   if (req.method !== 'POST') return res.status(405).end();
   let a = null; try { a = await cob.central.lerAviso(typeof req.body === 'string' ? req.body : '', req.headers); } catch { /* corpo que não é JSON */ }
@@ -74,7 +76,7 @@ const dono = (req, res, next) => { if (!req.quem) throw new Falha('Entre na sua 
 const comAcesso = async (req, res, next) => { if (!req.quem.suporte && !req.quem.empresa.acesso) throw new Falha('Serviço pausado. Fale com o responsável.', 402, { pausado: true }); next(); };
 const eu = k => !k ? null : { papel: k.papel, dono: !!k.dono, responsavel: !!k.responsavel, nome: k.dono ? k.usuario.nome : k.pessoa.nome, pessoa: k.pessoa?.id ?? null, empresa: k.empresa?.nome ?? null, tipo: k.empresa?.tipo ?? null, cod: k.empresa?.cod ?? null, acesso: !!k.empresa?.acesso };
 
-api.get('/situacao', (req, res) => res.json({ cobranca: vendaAberta ? 'central' : 'fechada', guarda: guarda.PRAZO, faixas: FAIXAS.map(({ codigo, nome, valor, ate }) => ({ codigo, nome, valor, ate: Number.isFinite(ate) ? ate : null })), eu: eu(req.quem) }));
+api.get('/situacao', (req, res) => res.json({ cobranca: vendaAberta ? 'central' : 'fechada', guarda: { ...relatorios.PRAZO, desde: relatorios.primeiroDia() }, faixas: FAIXAS.map(({ codigo, nome, valor, ate }) => ({ codigo, nome, valor, ate: Number.isFinite(ate) ? ate : null })), eu: eu(req.quem) }));
 
 api.post('/calcular', async (req, res) => res.json(calcular(lerTorres(req.body?.torres), req.quem?.empresa?.tipo ?? req.body?.tipo, req.quem?.responsavel ? await cob.pctNaCobranca(req.quem.empresa.id) : 0)));
 
@@ -132,6 +134,10 @@ api.post('/publico/:cod/:area/ocorrencia', async (req, res) => { contas.limite('
 const daGuarda = [pessoa, (req, res, next) => { if (req.quem.papel !== 'admin') throw new Falha('Só a administração do condomínio pode fazer isso.', 403); next(); }, (req, res, next) => req.quem.responsavel ? next() : comAcesso(req, res, next)];
 api.get('/guarda', daGuarda, async (req, res) => res.json(await guarda.aviso(req.quem.empresa.id)));
 api.get('/guarda/fotos.zip', daGuarda, async (req, res) => { contas.limite('zip:' + req.quem.empresa.id, 20, 60); await guarda.baixarFotos(req.quem.empresa.id, String(req.query.de), String(req.query.ate), res); });
+api.get('/relatorios/:periodo', daGuarda, async (req, res) => {
+  contas.limite('rel:' + req.quem.empresa.id, 30, 60); const p = String(req.params.periodo), b = await relatorios.baixar(req.quem.empresa.id, p);
+  res.set('Content-Disposition', `attachment; filename="limpeza-${p}.pdf"`).type('pdf').send(b);
+});
 
 /* minha assinatura */
 api.get('/conta', responsavel, async (req, res) => {
@@ -167,6 +173,12 @@ api.get('/admin/ligacao', async (req, res) => {
 });
 const empresaDe = async codigo => (await um('SELECT empresa_id FROM pedidos WHERE codigo=?', [codigo]))?.empresa_id ?? null;
 api.get('/admin/guarda', async (req, res) => res.json(await guarda.situacao()));
+api.post('/admin/email-teste', async (req, res) => {
+  contas.limite('mail', 5, 15); const para = req.quem.usuario.email;
+  try { await enviarEmail({ para, assunto: 'Teste do Raio-X Limpeza', texto: 'O e-mail do site está funcionando.', html: '<p>O e-mail do site está funcionando.</p>' }); }
+  catch (e) { console.error('e-mail de teste', e.code, e.message); throw new Falha(e.code === 'SEM_EMAIL' ? e.message : e.code === 'EAUTH' ? 'A caixa postal recusou o e-mail ou a senha. Confira EMAIL_USUARIO e EMAIL_SENHA na Hostinger.' : 'Não deu para enviar. Tente de novo em alguns minutos.', 502); }
+  await painel.anotar('Enviou um e-mail de teste'); res.json({ para });
+});
 api.post('/admin/produtos', async (req, res) => res.json(await cob.enviarProdutos()));
 api.post('/admin/vendas/:codigo/cancelar', async (req, res) => { await cob.donoCancelar(req.params.codigo); await painel.anotar(`Cancelou a venda ${req.params.codigo}`, await empresaDe(req.params.codigo)); res.json({ ok: true }); });
 api.post('/admin/vendas/:codigo/estornar', async (req, res) => { await cob.donoDevolver(req.params.codigo); await painel.anotar(`Estornou a venda ${req.params.codigo}`, await empresaDe(req.params.codigo)); res.json({ ok: true }); });
