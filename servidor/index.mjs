@@ -9,6 +9,7 @@ import { Falha, preparar, q, um } from './banco.mjs';
 import * as contas from './contas.mjs';
 import * as cob from './cobranca.mjs';
 import * as cort from './cortesias.mjs';
+import * as painel from './painel.mjs';
 import * as dados from './dados.mjs';
 import { calcular, FAIXAS, lerTorres, listaProdutos } from './produtos.mjs';
 
@@ -69,7 +70,7 @@ api.use(async (req, res, next) => {
 const pessoa = (req, res, next) => { if (!req.quem || req.quem.dono) throw new Falha('Entre na sua conta.', 401); next(); };
 const responsavel = (req, res, next) => { if (!req.quem) throw new Falha('Entre na sua conta.', 401); if (!req.quem.responsavel) throw new Falha('Só o responsável pela conta pode fazer isso.', 403); next(); };
 const dono = (req, res, next) => { if (!req.quem) throw new Falha('Entre na sua conta.', 401); if (!req.quem.dono) throw new Falha('Área só para a administração do site.', 403); next(); };
-const comAcesso = async (req, res, next) => { if (!req.quem.empresa.acesso) throw new Falha('Serviço pausado. Fale com o responsável.', 402, { pausado: true }); next(); };
+const comAcesso = async (req, res, next) => { if (!req.quem.suporte && !req.quem.empresa.acesso) throw new Falha('Serviço pausado. Fale com o responsável.', 402, { pausado: true }); next(); };
 const eu = k => !k ? null : { papel: k.papel, dono: !!k.dono, responsavel: !!k.responsavel, nome: k.dono ? k.usuario.nome : k.pessoa.nome, pessoa: k.pessoa?.id ?? null, empresa: k.empresa?.nome ?? null, tipo: k.empresa?.tipo ?? null, cod: k.empresa?.cod ?? null, acesso: !!k.empresa?.acesso };
 
 api.get('/situacao', (req, res) => res.json({ cobranca: vendaAberta ? 'central' : 'fechada', faixas: FAIXAS.map(({ codigo, nome, valor, ate }) => ({ codigo, nome, valor, ate: Number.isFinite(ate) ? ate : null })), eu: eu(req.quem) }));
@@ -101,6 +102,14 @@ api.post('/entrar-link', async (req, res) => {
 api.post('/nova-senha', async (req, res) => { contas.limite('sen:' + req.ip, 10, 15); await contas.trocarSenha(String(req.body?.token), req.body?.senha); res.json({ ok: true }); });
 
 /* dados do app */
+/* A administração do site abre um condomínio pelo código dele (?emp=). Vê tudo e ajusta o cadastro, mas não registra nem confere limpeza. */
+api.use('/dados', async (req, res, next) => {
+  if (req.quem?.dono && req.query.emp) {
+    req.quem = { suporte: true, papel: 'admin', usuario: req.quem.usuario, empresa: await painel.porCodigo(String(req.query.emp)), pessoa: { id: 'adm', nome: 'Administração do site' } };
+    if (req.method === 'POST') await painel.anotarAjuste(req.quem.empresa.id);
+    else if (!(Number(req.query.desde) > 0)) await painel.anotar('Abriu os dados do condomínio', req.quem.empresa.id);
+  } next();
+});
 api.get('/dados', pessoa, comAcesso, async (req, res) => res.json(await dados.ler(req.quem, Math.max(0, Number(req.query.desde) || 0))));
 api.post('/dados', pessoa, comAcesso, async (req, res) => res.json(await dados.gravarDados(req.quem, req.body?.muda)));
 api.post('/acessos', pessoa, comAcesso, async (req, res) => {
@@ -111,7 +120,7 @@ api.post('/acessos', pessoa, comAcesso, async (req, res) => {
   res.json({ link: await contas.criarConvite('acesso', { empresa: req.quem.empresa.id, pessoa: id }, 7) });
 });
 app.get('/fotos/:nome', async (req, res) => {
-  await preparar(); const k = await contas.quem(req), f = k?.empresa?.acesso ? await dados.acharFoto(k.empresa.id, req.params.nome) : null;
+  await preparar(); const k = await contas.quem(req), f = k?.dono ? await dados.acharFoto(await dados.empresaDaFoto(req.params.nome), req.params.nome) : k?.empresa?.acesso ? await dados.acharFoto(k.empresa.id, req.params.nome) : null;
   if (!f) return res.status(404).end();
   res.set('Cache-Control', 'private, max-age=604800').sendFile(f, { dotfiles: 'allow' }, e => { if (e && !res.headersSent) res.status(404).end(); });
 });
@@ -133,7 +142,13 @@ api.post('/pedidos/:id/devolver', responsavel, async (req, res) => { await cob.d
 
 /* painel da administração do site: clientes, cortesias e financeiro */
 api.use('/admin', dono);
-api.get('/admin/clientes', async (req, res) => res.json(await cort.clientes(req.query)));
+api.get('/admin/clientes', async (req, res) => res.json(await painel.clientes(req.query)));
+api.get('/admin/geral', async (req, res) => res.json(await painel.geral()));
+api.get('/admin/atividade', async (req, res) => res.json(await painel.atividade()));
+api.post('/admin/clientes', async (req, res) => { const c = await painel.criarConta(req.body ?? {}); await painel.anotar('Cadastrou o cliente', c.id); res.json({ cod: c.cod, nome: contas.texto(req.body.nome, 160), link: c.link }); });
+api.get('/admin/clientes/:cod', async (req, res) => res.json(await painel.ficha(req.params.cod)));
+api.post('/admin/clientes/:cod', async (req, res) => { await painel.editar(req.params.cod, req.body ?? {}); res.json({ ok: true }); });
+api.post('/admin/clientes/:cod/torres', async (req, res) => { await painel.gravarTorres(req.params.cod, req.body ?? {}); res.json({ ok: true }); });
 api.get('/admin/cortesias', async (req, res) => res.json(await cort.listar()));
 api.post('/admin/cortesias', async (req, res) => res.json(await cort.conceder(req.body ?? {})));
 api.post('/admin/cortesias/:id/encerrar', async (req, res) => res.json(await cort.encerrar(req.params.id)));
@@ -144,12 +159,13 @@ api.get('/admin/ligacao', async (req, res) => {
   /* ip: confere na hospedagem que o limite de tentativas vê o endereço real de quem acessa. */
   res.json({ cobranca: cfg.cobranca, aberta: vendaAberta, central, erro, aviso: `${cfg.site}/api/aviso-central`, produtos: listaProdutos(), ip: req.ip });
 });
+const empresaDe = async codigo => (await um('SELECT empresa_id FROM pedidos WHERE codigo=?', [codigo]))?.empresa_id ?? null;
 api.post('/admin/produtos', async (req, res) => res.json(await cob.enviarProdutos()));
-api.post('/admin/vendas/:codigo/cancelar', async (req, res) => { await cob.donoCancelar(req.params.codigo); res.json({ ok: true }); });
-api.post('/admin/vendas/:codigo/estornar', async (req, res) => { await cob.donoDevolver(req.params.codigo); res.json({ ok: true }); });
+api.post('/admin/vendas/:codigo/cancelar', async (req, res) => { await cob.donoCancelar(req.params.codigo); await painel.anotar(`Cancelou a venda ${req.params.codigo}`, await empresaDe(req.params.codigo)); res.json({ ok: true }); });
+api.post('/admin/vendas/:codigo/estornar', async (req, res) => { await cob.donoDevolver(req.params.codigo); await painel.anotar(`Estornou a venda ${req.params.codigo}`, await empresaDe(req.params.codigo)); res.json({ ok: true }); });
 api.post('/admin/nova-senha', async (req, res) => {
-  const u = await um("SELECT id FROM usuarios WHERE email=? AND papel='responsavel'", [contas.texto(req.body?.email, 160).toLowerCase()]); if (!u) throw new Falha('Nenhum cliente com esse e-mail.', 404);
-  res.json({ link: await contas.criarConvite('senha', { usuario: u.id }, 2) });
+  const u = await um("SELECT id,empresa_id FROM usuarios WHERE email=? AND papel='responsavel'", [contas.texto(req.body?.email, 160).toLowerCase()]); if (!u) throw new Falha('Nenhum cliente com esse e-mail.', 404);
+  await painel.anotar('Gerou link de nova senha', u.empresa_id); res.json({ link: await contas.criarConvite('senha', { usuario: u.id }, 2) });
 });
 
 api.use(() => { throw new Falha('Endereço não encontrado.', 404); });
