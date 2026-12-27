@@ -41,6 +41,13 @@ A página do site é `servidor/pagina.html`. O `index.html` da raiz é só o avi
 - Ao mudar o prazo, ajuste os textos em `servidor/pagina.html`, `app/nuvem.js` e o contrato.
 - O backup é o da hospedagem. `PASTA_FOTOS` precisa ficar dentro da conta de hospedagem para entrar nele.
 
+## Avisos de cobrança
+
+- `servidor/avisos.mjs` escreve ao responsável, com o link de pagamento da central: 6 e 3 dias antes, no dia, a cada 3 dias de atraso, pagamento confirmado, cancelamento e reembolso. A tabela `avisos` impede repetição. Sem caixa postal, nada sai.
+- Antes de cada aviso o servidor consulta a central. Com 30 dias de atraso, pede a ela o cancelamento (`PRAZOS`, iguais aos do contrato de adesão).
+- Multa e juros são calculados por quem cobra (central e Asaas), nunca aqui. Para o cliente não receber em dobro, os avisos do Asaas precisam estar desligados.
+- Com `COBRANCA=fechada`, só quem entrou por `/administracao` no mesmo navegador consegue assinar, e só com a central em modo de teste. Serve para a compra de teste.
+
 ## Segurança
 
 - Na demonstração, os dados ficam só no navegador. Para clientes, ficam no servidor, separados por empresa, e cada perfil só faz o que pode.
