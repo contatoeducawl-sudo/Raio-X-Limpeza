@@ -58,8 +58,13 @@ export async function quem(req) {
   return { papel: p.papel, empresa: await um('SELECT * FROM empresas WHERE id=?', [s.empresa_id]), pessoa: { id: s.pessoa_id, nome: p.nome } };
 }
 
+/* Celular com DDD: sem ele o Asaas não devolve uma compra paga em boleto. */
+export function lerCelular(v) {
+  const n = String(v ?? '').replace(/\D/g, '').replace(/^55(?=\d{11}$)/, '');
+  if (!/^[1-9]{2}9\d{8}$/.test(n)) throw new Falha('Informe o celular com DDD, por exemplo (14) 99999-0000.', 422); return n;
+}
 export async function cadastrar(b) {
-  const nome = texto(b.nome, 160), empresa = texto(b.empresa, 160), email = texto(b.email, 160).toLowerCase(), telefone = texto(b.telefone, 30), senha = senhaBoa(b.senha);
+  const nome = texto(b.nome, 160), empresa = texto(b.empresa, 160), email = texto(b.email, 160).toLowerCase(), telefone = b.telefone ? lerCelular(b.telefone) : '', senha = senhaBoa(b.senha);
   if (nome.length < 3) throw new Falha('Informe o seu nome completo.');
   if (empresa.length < 2) throw new Falha('Informe o nome do condomínio ou da empresa.');
   if (!/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(email)) throw new Falha('E-mail inválido.');

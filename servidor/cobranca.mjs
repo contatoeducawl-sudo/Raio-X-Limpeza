@@ -4,6 +4,7 @@ import { cfg, centralPronta, vendaAberta } from './config.mjs';
 import { CentralWL, ErroCentral } from './central-wl.mjs';
 import { comTrava, Falha, q, recalcularAcesso, transacao, um } from './banco.mjs';
 import { calcular, lerTorres, listaProdutos } from './produtos.mjs';
+import { lerCelular } from './contas.mjs';
 
 export const central = new CentralWL(cfg.central.url, cfg.central.chave, cfg.central.segredo);
 const FORMAS = ['UNDEFINED', 'PIX', 'BOLETO', 'CREDIT_CARD'], FIM = ['cancelada', 'estornada', 'devolvendo', 'recusada'];
@@ -77,7 +78,7 @@ export async function acertarValor(empresa) {
 export async function assinar(quem, b) {
   if (!vendaAberta) throw new Falha('Em breve. As assinaturas ainda não estão abertas.', 403);
   const doc = lerDocumento(b.documento), torres = lerTorres(b.torres), resumo = resumoDoc(doc);
-  const forma = FORMAS.includes(b.forma) ? b.forma : 'UNDEFINED', emp = quem.empresa;
+  const forma = FORMAS.includes(b.forma) ? b.forma : 'UNDEFINED', emp = quem.empresa, celular = lerCelular(b.telefone || emp.telefone);
   return comTrava(`ass:${emp.id}`, async () => {
     const cort = await cortesiaDe(emp.id);
     if (isentoAinda(cort)) throw new Falha('A sua conta tem isenção por cortesia. Você não precisa assinar agora.', 409);
@@ -98,12 +99,13 @@ export async function assinar(quem, b) {
         [ref, emp.id, quem.usuario.id, itens, k.desconto, k.valor, forma, resumo, doc.slice(-2), semTeste ? 1 : 0, agora, agora]);
       p = await um('SELECT * FROM pedidos WHERE referencia=?', [ref]);
     }
+    if (celular !== emp.telefone) await q('UPDATE empresas SET telefone=? WHERE id=?', [celular, emp.id]);
     let v;
     try {
       v = await central.vender({
         referencia: p.referencia, itens: k.itens, desconto: k.desconto, forma: p.forma, parcelas: 1, retorno: `${cfg.site}/obrigado`,
         ...(p.sem_teste ? { sem_teste: true } : {}),
-        cliente: { nome: b.nome && String(b.nome).trim().length > 2 ? String(b.nome).trim().slice(0, 160) : quem.usuario.nome, documento: doc, email: quem.usuario.email, telefone: emp.telefone }
+        cliente: { nome: b.nome && String(b.nome).trim().length > 2 ? String(b.nome).trim().slice(0, 160) : quem.usuario.nome, documento: doc, email: quem.usuario.email, telefone: celular }
       });
     } catch (e) {
       const f = traduzir(e);
@@ -148,11 +150,11 @@ export async function devolver(quem, id) {
 
 /* ---- minha assinatura ---- */
 export async function minhaConta(quem) {
-  const e = await um('SELECT nome,tipo,torres,acesso,teste_usado FROM empresas WHERE id=?', [quem.empresa.id]);
+  const e = await um('SELECT nome,tipo,telefone,torres,acesso,teste_usado FROM empresas WHERE id=?', [quem.empresa.id]);
   const l = await q("SELECT * FROM pedidos WHERE empresa_id=? AND NOT (situacao='recusada') ORDER BY id DESC", [quem.empresa.id]);
   const torres = JSON.parse(e.torres), atual = l.find(p => p.codigo && !FIM.includes(p.situacao)), cort = await cortesiaDe(quem.empresa.id);
   return {
-    empresa: e.nome, tipo: e.tipo, acesso: !!e.acesso, teste_usado: !!e.teste_usado, aberta: vendaAberta, torres, conta: torres.length ? calcular(torres, e.tipo, await pctNaCobranca(quem.empresa.id)) : null,
+    empresa: e.nome, tipo: e.tipo, telefone: e.telefone, acesso: !!e.acesso, teste_usado: !!e.teste_usado, aberta: vendaAberta, torres, conta: torres.length ? calcular(torres, e.tipo, await pctNaCobranca(quem.empresa.id)) : null,
     cortesia: cort && cort.situacao !== 'trocada' ? { pct: cort.pct, ate: cort.ate, ativa: cort.situacao === 'ativa', assinar: !isentoAinda(cort) } : null, atual: atual?.id ?? null,
     pedidos: l.map(p => ({ id: p.id, codigo: p.codigo, situacao: p.situacao, acesso: !!p.acesso, acesso_ate: p.acesso_ate, teste_ate: p.teste_ate, vencimento: p.vencimento, pago_em: p.pago_em, valor: Number(p.valor), itens: JSON.parse(p.itens),
       link: p.link, estorno_link: p.estorno_link, nota_fiscal: p.nota_fiscal, doc_final: p.doc_final, criado: p.criado, cancelavel: !!p.codigo && !FIM.includes(p.situacao), devolvivel: podeDevolver(p) }))
@@ -180,7 +182,7 @@ export const enviarProdutos = () => chamar(() => central.enviarProdutos(listaPro
 /* ---- rede de segurança: uma vez por dia ---- */
 export async function conferirTudo() {
   const corte = Date.now() - 40 * 864e5; let ok = 0, falhas = 0;
-  for (const p of await q('SELECT referencia,codigo FROM pedidos WHERE acesso=1 OR (criado>? AND situacao NOT IN (?)) OR (codigo IS NOT NULL AND atualizado>? AND situacao NOT IN (?))', [corte, FIM, corte, FIM])) {
+  for (const p of await q('SELECT referencia,codigo FROM pedidos WHERE acesso=1 OR (criado>? AND situacao NOT IN (?)) OR (codigo IS NOT NULL AND atualizado>? AND (situacao=\'devolvendo\' OR situacao NOT IN (?)))', [corte, FIM, corte, FIM])) {
     try {
       let c = p.codigo;
       if (!c) c = (await central.listar({ referencia: p.referencia })).vendas?.find(v => v.referencia === p.referencia)?.codigo;
