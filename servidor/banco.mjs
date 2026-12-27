@@ -34,6 +34,7 @@ const TABELAS = [
     id INT AUTO_INCREMENT PRIMARY KEY, empresa_id INT NOT NULL, pct TINYINT NOT NULL, inicio CHAR(10) NOT NULL, ate CHAR(10) NULL, motivo VARCHAR(200) NOT NULL DEFAULT '',
     situacao VARCHAR(12) NOT NULL DEFAULT 'ativa', criado BIGINT NOT NULL, encerrado BIGINT NULL, KEY (empresa_id, situacao))`,
   `CREATE TABLE IF NOT EXISTS atividade (id INT AUTO_INCREMENT PRIMARY KEY, quando BIGINT NOT NULL, empresa_id INT NULL, acao VARCHAR(300) NOT NULL, KEY (empresa_id))`,
+  `CREATE TABLE IF NOT EXISTS relatorios (empresa_id INT NOT NULL, tipo VARCHAR(4) NOT NULL, periodo CHAR(10) NOT NULL, enviado TINYINT NOT NULL, quando BIGINT NOT NULL, erro VARCHAR(200) NOT NULL DEFAULT '', PRIMARY KEY (empresa_id, tipo, periodo))`,
   `CREATE TABLE IF NOT EXISTS ajustes (chave VARCHAR(40) PRIMARY KEY, valor VARCHAR(400) NOT NULL)`
 ];
 let pronto = null;

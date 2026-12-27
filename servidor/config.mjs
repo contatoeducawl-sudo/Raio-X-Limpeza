@@ -20,6 +20,8 @@ export const cfg = {
   segredoSite: e.SEGREDO_SITE || '',
   banco: { host: e.DB_HOST || u.host || '127.0.0.1', port: Number(e.DB_PORT || u.port || 3306), user: e.DB_USER || u.user || '', password: e.DB_SENHA || u.password || '', database: e.DB_NOME || u.database || '' },
   fotos: e.PASTA_FOTOS || path.join(os.homedir(), 'raio-x-limpeza-fotos'),
+  /* Caixa postal que envia os relatórios. O padrão é o servidor de e-mail da Hostinger. */
+  email: { servidor: e.EMAIL_SERVIDOR || 'smtp.hostinger.com', porta: Number(e.EMAIL_PORTA || 465), usuario: String(e.EMAIL_USUARIO || '').trim(), senha: e.EMAIL_SENHA || '' },
   dono: { email: String(e.ADMIN_EMAIL || '').trim().toLowerCase(), senha: e.ADMIN_SENHA || '' }
 };
 export const centralPronta = !!(cfg.central.url && cfg.central.chave && cfg.central.segredo);

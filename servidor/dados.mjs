@@ -11,7 +11,7 @@ const hojeSP = (n = 0) => new Date(Date.now() - n * 864e5).toLocaleDateString('s
 const FOTO = /^fotos\/[0-9a-f]{32}\.(jpg|png|webp)$/, NOVA = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/;
 
 /* ---- limpeza: só entra o formato esperado (mesmas regras do clean() da página) ---- */
-const RUIM = new Set(['__proto__', 'constructor', 'prototype']), IDS = new Set(['id', 'area', 'rot', 'resp', 'k']), HORA = new Set(['ini', 'fim', 'hora', 'prazo']), DATA = new Set(['data', 'inicio']), CURTO = new Set(['st', 'papel', 'cat', 't']), IMGS = new Set(['antes', 'depois', 'fotos']);
+const RUIM = new Set(['__proto__', 'constructor', 'prototype']), IDS = new Set(['id', 'area', 'rot', 'resp', 'k']), HORA = new Set(['ini', 'fim', 'hora', 'prazo']), DATA = new Set(['data', 'inicio', 'ult']), CURTO = new Set(['st', 'papel', 'cat', 't']), IMGS = new Set(['antes', 'depois', 'fotos']);
 function limpar(v, k = '', n = 0) {
   if (n > 8) return null;
   if (Array.isArray(v)) {
@@ -86,13 +86,15 @@ function regra(quem, t, id, novo, velho) {
   }
   if (t === 'oc') {
     if (!novo) proibido();
-    if (!velho) { const { res, ...r } = novo; return { ...r, id, por: quem.pessoa.nome, st: 'aberta' }; }
+    if (!velho) { const { res, ...r } = novo; return { ...r, data: r.data > hojeSP(60) && r.data <= hojeSP(-1) ? r.data : hojeSP(), id, por: quem.pessoa.nome, st: 'aberta' }; }
     if (p === 'equipe') proibido();
     return { ...velho, st: novo.st, ...(novo.res && typeof novo.res === 'object' ? { res: { ...novo.res, por: quem.pessoa.nome } } : {}) };
   }
   if (p !== 'admin') proibido();
   if (t === 'geral' && (!novo || id !== 'geral')) proibido();
   if (t === 'pessoa' && id === 'adm') { if (!novo) proibido(); return { ...novo, id, papel: 'admin' }; }
+  /* A data da última vez do serviço periódico é do servidor (guarda.mjs): um aparelho desatualizado não a apaga. */
+  if (t === 'area' && novo && velho) for (const r of novo.rots) { const v = velho.rots.find(o => o.id === r.id)?.ult; if (v && !(r.ult >= v)) r.ult = v; }
   return novo && t !== 'geral' ? { ...novo, id } : novo;
 }
 

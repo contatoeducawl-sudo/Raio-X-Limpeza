@@ -1,4 +1,4 @@
-/* Tempo de guarda: apaga as fotos e os textos que passaram do prazo, avisa antes e entrega as fotos em um arquivo só. */
+/* Tempo de guarda: apaga o que passou do prazo, avisa antes e entrega as fotos em um arquivo só. O prazo está em relatorios.mjs. */
 import { once } from 'node:events';
 import { readdir, readFile, stat, unlink } from 'node:fs/promises';
 import path from 'node:path';
@@ -6,64 +6,43 @@ import { crc32 } from 'node:zlib';
 import { cfg } from './config.mjs';
 import { comTrava, Falha, q, transacao, um } from './banco.mjs';
 import { diaSP } from './cobranca.mjs';
+import { lista, MES, mesEnviado, PRAZO, primeiroDia, situacaoEmail } from './relatorios.mjs';
 
-/* Prazos escolhidos em 27/12/2026. Ao mudar, ajuste também o texto de privacidade em servidor/pagina.html. */
-export const PRAZO = { fotos: 90, textos: 365, aviso: 15 };
-/* Um dia conta inteiro: a foto do dia D sai no dia D + 91. */
-const inicioDoDia = dia => Date.parse(`${dia}T00:00:00-03:00`), corteFotos = (folga = 0) => inicioDoDia(diaSP(PRAZO.fotos - folga));
+const inicioDoDia = dia => Date.parse(`${dia}T00:00:00-03:00`);
 const diaDe = ms => new Date(ms).toLocaleDateString('sv', { timeZone: 'America/Sao_Paulo' });
-const maisDias = (dia, n) => new Date(Date.parse(dia + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 const arquivo = f => path.join(cfg.fotos, String(f.empresa_id), `${f.id}.${f.ext}`);
 const LISTAS = ['antes', 'depois', 'fotos'], codigoDa = f => /^fotos\/([0-9a-f]{32})\./.exec(f)?.[1];
+const fotosDe = j => [j, j.conf].flatMap(o => o && typeof o === 'object' ? LISTAS.flatMap(k => Array.isArray(o[k]) ? o[k].map(codigoDa) : []) : []).filter(Boolean);
 
 /* ---- apagar o que venceu ---- */
-/* Tira do registro as fotos vencidas e anota quantas eram, para a tela explicar por que não aparecem. */
-function tirarFotos(j, vencidas) {
-  let n = 0;
-  for (const o of [j, j.conf]) if (o && typeof o === 'object') for (const k of LISTAS) if (Array.isArray(o[k])) {
-    const ficam = o[k].filter(f => !vencidas.has(codigoDa(f))); n += o[k].length - ficam.length; o[k] = ficam;
+/* Registros e ocorrências, abertas ou não, com as fotos. Um mês só sai depois que o relatório dele foi enviado por e-mail. */
+async function limparEmpresa(empresa) {
+  const corte = primeiroDia(), velhos = [], podem = new Map();
+  for (const r of await q("SELECT tipo,id,json FROM dados WHERE empresa_id=? AND apagado=0 AND ((tipo='ex' AND dia<?) OR tipo='oc')", [empresa, corte])) {
+    const j = JSON.parse(r.json), mes = String(j.data).slice(0, 7); if (!MES.test(mes) || j.data >= corte) continue;
+    if (!podem.has(mes)) podem.set(mes, await mesEnviado(empresa, mes)); if (podem.get(mes)) velhos.push({ ...r, j });
   }
-  if (n) j.fotosApagadas = (Number(j.fotosApagadas) || 0) + n;
-  return n > 0;
-}
-async function fotosDaEmpresa(empresa) {
-  const l = await q('SELECT * FROM fotos WHERE empresa_id=? AND criado<?', [empresa, corteFotos()]); if (!l.length) return 0;
-  const vencidas = new Set(l.map(f => f.id));
-  await transacao(async c => {
+  if (velhos.length) await transacao(async c => {
     await q('UPDATE empresas SET versao=versao+1 WHERE id=?', [empresa], c); // mesma trava de quem grava registros
-    const v = (await um('SELECT versao FROM empresas WHERE id=?', [empresa], c)).versao;
-    for (const r of await q("SELECT tipo,id,json FROM dados WHERE empresa_id=? AND tipo IN ('ex','oc') AND json LIKE '%fotos/%'", [empresa], c)) {
-      const j = JSON.parse(r.json); if (tirarFotos(j, vencidas)) await q('UPDATE dados SET json=?, versao=? WHERE empresa_id=? AND tipo=? AND id=?', [JSON.stringify(j), v, empresa, r.tipo, r.id], c);
+    const v = (await um('SELECT versao FROM empresas WHERE id=?', [empresa], c)).versao, ultima = new Map();
+    for (const { tipo, j } of velhos) if (tipo === 'ex' && j.st !== 'ref' && !(ultima.get(j.rot) >= j.data)) ultima.set(j.rot, j.data);
+    /* Do serviço periódico fica só a data da última vez, no cadastro dele: é ela que marca o próximo vencimento. */
+    for (const r of await q("SELECT tipo,id,json FROM dados WHERE empresa_id=? AND tipo IN ('area','off') AND apagado=0", [empresa], c)) {
+      const a = JSON.parse(r.json); let mudou = false;
+      for (const o of a.rots) if (o.f.t === 'per' && ultima.has(o.id) && !(o.ult >= ultima.get(o.id))) { o.ult = ultima.get(o.id); mudou = true; }
+      if (mudou) await q('UPDATE dados SET json=?, versao=? WHERE empresa_id=? AND tipo=? AND id=?', [JSON.stringify(a), v, empresa, r.tipo, r.id], c);
     }
+    for (const { tipo, id } of velhos) await q("UPDATE dados SET apagado=1, json='{}', versao=? WHERE empresa_id=? AND tipo=? AND id=?", [v, empresa, tipo, id], c);
   });
-  /* O arquivo sai antes da linha: se algo falhar no meio, a próxima passada termina. */
-  let n = 0;
-  for (const f of l) {
+  /* Foto sem registro nenhum: a dos registros que acabaram de sair e a que sobrou de um envio que falhou no meio. Com 1 dia de folga, para não pegar um envio em andamento. */
+  const usadas = new Set(); for (const r of await q("SELECT json FROM dados WHERE empresa_id=? AND apagado=0 AND tipo IN ('ex','oc') AND json LIKE '%fotos/%'", [empresa])) for (const f of fotosDe(JSON.parse(r.json))) usadas.add(f);
+  let fotos = 0;
+  for (const f of await q('SELECT * FROM fotos WHERE empresa_id=? AND criado<?', [empresa, Date.now() - 864e5])) if (!usadas.has(f.id)) {
+    /* O arquivo sai antes da linha: se algo falhar no meio, a próxima passada termina. */
     try { await unlink(arquivo(f)); } catch (e) { if (e.code !== 'ENOENT') { console.error('guarda', e.code); continue; } }
-    await q('DELETE FROM fotos WHERE id=?', [f.id]); n++;
+    await q('DELETE FROM fotos WHERE id=?', [f.id]); fotos++;
   }
-  return n;
-}
-/* Ficam, mesmo antigos: a última vez de cada serviço periódico (marca quando vence o próximo) e ocorrência ainda aberta. */
-async function textosDaEmpresa(empresa) {
-  const corte = diaSP(PRAZO.textos), sai = [];
-  const ex = await q("SELECT id,json FROM dados WHERE empresa_id=? AND tipo='ex' AND apagado=0 AND dia<?", [empresa, corte]);
-  if (ex.length) {
-    const per = new Set((await q("SELECT json FROM dados WHERE empresa_id=? AND tipo IN ('area','off') AND apagado=0", [empresa])).flatMap(r => JSON.parse(r.json).rots.filter(o => o.f.t === 'per').map(o => o.id))), ultima = new Map();
-    if (per.size) for (const r of await q("SELECT id,json FROM dados WHERE empresa_id=? AND tipo='ex' AND apagado=0", [empresa])) {
-      const j = JSON.parse(r.json); if (per.has(j.rot) && j.st !== 'ref' && !(ultima.get(j.rot)?.data > j.data)) ultima.set(j.rot, { id: r.id, data: j.data });
-    }
-    const ficam = new Set([...ultima.values()].map(x => x.id)); sai.push(...ex.filter(r => !ficam.has(r.id)).map(r => ['ex', r.id]));
-  }
-  for (const r of await q("SELECT id,json FROM dados WHERE empresa_id=? AND tipo='oc' AND apagado=0", [empresa])) {
-    const j = JSON.parse(r.json); if (j.st === 'resolvida' && /^\d{4}-\d\d-\d\d$/.test(j.data) && j.data < corte) sai.push(['oc', r.id]);
-  }
-  if (sai.length) await transacao(async c => {
-    await q('UPDATE empresas SET versao=versao+1 WHERE id=?', [empresa], c);
-    const v = (await um('SELECT versao FROM empresas WHERE id=?', [empresa], c)).versao;
-    for (const [t, id] of sai) await q("UPDATE dados SET apagado=1, json='{}', versao=? WHERE empresa_id=? AND tipo=? AND id=?", [v, empresa, t, id], c);
-  });
-  return sai.length;
+  return { fotos, textos: velhos.length };
 }
 /* Uma vez por dia. Erro em um cliente não para os outros. */
 export async function apagarVencidos() {
@@ -72,17 +51,16 @@ export async function apagarVencidos() {
   await comTrava('guarda', async () => {
     if ((await lerUltima())?.dia === hoje) return;
     let fotos = 0, textos = 0, falhas = 0;
-    for (const { id } of await q('SELECT id FROM empresas')) try { fotos += await fotosDaEmpresa(id); textos += await textosDaEmpresa(id); } catch (e) { falhas++; console.error('guarda', id, e.message); }
+    for (const { id } of await q('SELECT id FROM empresas')) try { const r = await limparEmpresa(id); fotos += r.fotos; textos += r.textos; } catch (e) { falhas++; console.error('guarda', id, e.message); }
     await q("REPLACE INTO ajustes VALUES ('guarda',?)", [JSON.stringify({ dia: hoje, fotos, textos, falhas })]);
   });
 }
 
 /* ---- avisar ---- */
-/* Para o cliente: o que sai nos próximos dias. "de" e "ate" são os dias das fotos; "sai" é quando a primeira é apagada. */
+/* Para o cliente: os meses guardados, os relatórios e o que está para sair. */
 export async function aviso(empresa) {
-  const r = await um('SELECT COUNT(*) AS n, MIN(criado) AS de, MAX(criado) AS ate FROM fotos WHERE empresa_id=? AND criado<?', [empresa, corteFotos(PRAZO.aviso)]);
-  const total = (await um('SELECT COUNT(*) AS n FROM fotos WHERE empresa_id=?', [empresa])).n;
-  return { prazo: PRAZO, total, saindo: r.n ? { n: r.n, de: diaDe(r.de), ate: diaDe(r.ate), sai: maisDias(diaDe(r.de), PRAZO.fotos + 1) } : null };
+  const r = await lista(empresa), limite = diaSP(-PRAZO.aviso);
+  return { prazo: PRAZO, ...r, saindo: r.meses.filter(m => m.sai <= limite).reverse() };
 }
 /* Para a administração do site. O espaço é somado nos arquivos, no máximo a cada 10 minutos. */
 let espaco = { em: 0, bytes: 0 };
@@ -93,7 +71,7 @@ export async function situacao() {
     espaco = { em: Date.now(), bytes };
   }
   const f = await um('SELECT COUNT(*) AS n, MIN(criado) AS de FROM fotos'), u = await um("SELECT valor FROM ajustes WHERE chave='guarda'");
-  return { prazo: PRAZO, fotos: f.n, desde: f.de ? diaDe(f.de) : null, bytes: espaco.bytes, ultima: u ? JSON.parse(u.valor) : null };
+  return { prazo: PRAZO, fotos: f.n, desde: f.de ? diaDe(f.de) : null, bytes: espaco.bytes, ultima: u ? JSON.parse(u.valor) : null, email: await situacaoEmail() };
 }
 
 /* ---- baixar as fotos ---- */

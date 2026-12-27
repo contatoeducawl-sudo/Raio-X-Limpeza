@@ -21,6 +21,7 @@ A página do site é `servidor/pagina.html`. O `index.html` da raiz é só o avi
 | `SITE_URL` | endereço do site, padrão `https://raio-xlimpeza.com.br` |
 | `DB_HOST`, `DB_PORT`, `DB_NOME`, `DB_USER`, `DB_SENHA` | banco MySQL; as tabelas são criadas sozinhas |
 | `DATABASE_URL` | alternativa às `DB_*`: a Hostinger grava sozinha ao criar o banco pelo painel |
+| `EMAIL_USUARIO`, `EMAIL_SENHA` | caixa postal que envia os relatórios; `EMAIL_SERVIDOR` e `EMAIL_PORTA` só se não for a da Hostinger (`smtp.hostinger.com`, 465) |
 | `ADMIN_EMAIL`, `ADMIN_SENHA` | conta que abre o painel administrativo (senha com 10 letras ou mais) |
 | `PASTA_FOTOS` | pasta das fotos, fora da pasta do site; padrão `~/raio-x-limpeza-fotos` |
 
@@ -31,11 +32,13 @@ A página do site é `servidor/pagina.html`. O `index.html` da raiz é só o avi
 - `servidor/central-wl.mjs` veio pronto da WL Central: não alterar.
 - A central de teste e os testes de integração ficam fora do repositório, porque tudo aqui é publicado.
 
-## Tempo de guarda
+## Tempo de guarda e relatórios
 
-- Fotos por 90 dias e textos por 1 ano, em `servidor/guarda.mjs` (`PRAZO`). Uma vez por dia o servidor apaga de vez o que venceu. Ficam as ocorrências abertas e a última vez de cada serviço periódico.
-- O painel do condomínio avisa 15 dias antes, com botão para baixar as fotos em ZIP. O responsável baixa mesmo com o uso pausado.
-- Ao mudar o prazo, ajuste o texto de privacidade em `servidor/pagina.html`.
+- Registros, ocorrências e fotos ficam 2 meses, contados do fim do mês (`PRAZO`, em `servidor/relatorios.mjs`): o mês M é apagado no dia 1º do mês M + 3, por `servidor/guarda.mjs`. Do serviço periódico fica só a data da última vez (`ult`, no cadastro da rotina).
+- **Um mês só é apagado depois que o relatório mensal dele foi enviado.** Sem caixa postal configurada, nada é apagado.
+- Relatório semanal (segunda a domingo) e mensal, em PDF sem fotos, para o e-mail do responsável. Período sem registro não gera relatório. Falha é tentada de novo depois de 3 horas. A tabela `relatorios` guarda o que já foi.
+- A conferência roda de hora em hora, e também no primeiro pedido depois de o servidor ligar.
+- Ao mudar o prazo, ajuste os textos em `servidor/pagina.html`, `app/nuvem.js` e o contrato.
 - O backup é o da hospedagem. `PASTA_FOTOS` precisa ficar dentro da conta de hospedagem para entrar nele.
 
 ## Segurança
