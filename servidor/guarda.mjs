@@ -6,7 +6,7 @@ import { crc32 } from 'node:zlib';
 import { cfg } from './config.mjs';
 import { comTrava, Falha, q, transacao, um } from './banco.mjs';
 import { diaSP } from './cobranca.mjs';
-import { lista, MES, mesEnviado, PRAZO, primeiroDia, situacaoEmail } from './relatorios.mjs';
+import { jaAmanheceu, lista, maisDias, MES, mesEnviado, PRAZO, primeiroDia, situacaoEmail } from './relatorios.mjs';
 
 const inicioDoDia = dia => Date.parse(`${dia}T00:00:00-03:00`);
 const diaDe = ms => new Date(ms).toLocaleDateString('sv', { timeZone: 'America/Sao_Paulo' });
@@ -44,10 +44,10 @@ async function limparEmpresa(empresa) {
   }
   return { fotos, textos: velhos.length };
 }
-/* Uma vez por dia. Erro em um cliente não para os outros. */
+/* Uma vez por dia, depois do envio dos relatórios. Erro em um cliente não para os outros. */
 export async function apagarVencidos() {
   const lerUltima = async () => JSON.parse((await um("SELECT valor FROM ajustes WHERE chave='guarda'"))?.valor ?? 'null'), hoje = diaSP();
-  if ((await lerUltima())?.dia === hoje) return;
+  if (!jaAmanheceu() || (await lerUltima())?.dia === hoje) return;
   await comTrava('guarda', async () => {
     if ((await lerUltima())?.dia === hoje) return;
     let fotos = 0, textos = 0, falhas = 0;
@@ -59,8 +59,8 @@ export async function apagarVencidos() {
 /* ---- avisar ---- */
 /* Para o cliente: os meses guardados, os relatórios e o que está para sair. */
 export async function aviso(empresa) {
-  const r = await lista(empresa), limite = diaSP(-PRAZO.aviso);
-  return { prazo: PRAZO, ...r, saindo: r.meses.filter(m => m.sai <= limite).reverse() };
+  const hoje = diaSP(), desde = primeiroDia(hoje);
+  return { prazo: PRAZO, ...await lista(empresa), desde, saindo: { de: desde, ate: maisDias(primeiroDia(maisDias(hoje, PRAZO.aviso)), -1) } };
 }
 /* Para a administração do site. O espaço é somado nos arquivos, no máximo a cada 10 minutos. */
 let espaco = { em: 0, bytes: 0 };

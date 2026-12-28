@@ -41,7 +41,7 @@ function formaCerta(t, j) {
 }
 
 /* ---- fotos: ficam em arquivo, fora da pasta do site ---- */
-async function guardarFoto(empresa, dado, max = 4e6) {
+async function guardarFoto(empresa, dado, max = 1.5e6) {
   const m = NOVA.exec(dado), b = Buffer.from(m[2], 'base64'); if (b.length > max) throw new Falha('Foto grande demais.', 413);
   const ext = b[0] === 0xff && b[1] === 0xd8 ? 'jpg' : b.subarray(1, 4).toString() === 'PNG' ? 'png' : b.subarray(8, 12).toString() === 'WEBP' ? 'webp' : null;
   if (!ext) throw new Falha('Arquivo de foto inválido.');
