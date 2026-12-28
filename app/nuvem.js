@@ -32,7 +32,8 @@ const NV=(()=>{
   if(!j){if(i>=0)l.splice(i,1);base.delete(k);return}
   if(i>=0)l[i]=j;else l.push(j);base.set(k,JSON.stringify(j))}
  function aplicar(itens){let n=0;for(const x of itens){if(fila.has(x.t+':'+x.id))continue;const j=x.x?null:clean(x.j);if(!x.x&&base.get(x.t+':'+x.id)===JSON.stringify(j))continue;por(st.app,x.t,x.id,j);n++}return n}
- function guardarFila(){try{if(fila.size)localStorage.setItem(FK(),JSON.stringify([...fila.values()]));else localStorage.removeItem(FK())}catch(e){}}
+ let cheio=false;const CHEIO='Este aparelho está sem espaço para guardar mais fotos. Deixe esta página aberta até a internet voltar.';
+ function guardarFila(){try{cheio=false;if(fila.size)localStorage.setItem(FK(),JSON.stringify([...fila.values()]));else localStorage.removeItem(FK())}catch(e){cheio=fila.size>0;if(cheio)toast(CHEIO)}}
  async function abrir(){const r=await api(RD({desde:0}));cod=r.cod;base.clear();fila.clear();st.app=vazio();st.app.sess=eu.dono?'adm':eu.pessoa;aplicar(r.itens);versao=r.versao;
   try{for(const x of JSON.parse(localStorage.getItem(FK())||'[]')){const j=x.x?null:clean(x.j);por(st.app,x.t,x.id,j);fila.set(x.t+':'+x.id,x.x?x:{t:x.t,id:x.id,j})}}catch(e){}
   abrindo=false;if(fila.size)enviar()}
@@ -47,7 +48,7 @@ const NV=(()=>{
   try{const r=await api(RD(),{muda:lote});for(const x of lote){const k=x.t+':'+x.id;if(fila.get(k)===x)fila.delete(k)}aplicar(r.itens);guardarFila();avisou=false;enviando=false;if(fila.size)enviar()}
   catch(e){enviando=false;
    if(e.status===401||e.status===402){await recomecar();return}
-   if(e.status===0||e.status>=500){if(!avisou){toast('Sem conexão. O registro está guardado neste aparelho e será enviado sozinho.');avisou=true}espera=setTimeout(enviar,15000);return}
+   if(e.status===0||e.status>=500){if(!avisou){toast(cheio?CHEIO:'Sem conexão. O registro está guardado neste aparelho e será enviado sozinho.');avisou=true}espera=setTimeout(enviar,15000);return}
    for(const x of lote)fila.delete(x.t+':'+x.id);guardarFila();toast(e.message);await abrir().catch(()=>{});render()}}
  async function puxar(){if(!st.app||!eu||(eu.dono&&!ver)||enviando||document.hidden)return;
   try{const r=await api(RD({desde:versao}));const n=aplicar(r.itens);versao=r.versao;if(n&&kind==='app'){snap=null;if($('ov').hidden&&!ui.ex&&!ui.cf){const y=scrollY;render();scrollTo(0,y)}}}
