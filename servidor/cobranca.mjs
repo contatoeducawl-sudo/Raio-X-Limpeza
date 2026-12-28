@@ -75,8 +75,14 @@ export async function acertarValor(empresa) {
 }
 
 /* ---- assinar ---- */
+/* Com a venda fechada, só quem entrou antes como administração neste navegador assina, e só enquanto a central estiver em modo de teste: nada é cobrado de verdade. */
+export async function podeAssinar(quem) {
+  if (vendaAberta) return true;
+  if (!quem.passe || !centralPronta || cfg.segredoSite.length < 16) return false;
+  return (await central.ping().catch(() => null))?.ambiente === 'teste';
+}
 export async function assinar(quem, b) {
-  if (!vendaAberta) throw new Falha('Em breve. As assinaturas ainda não estão abertas.', 403);
+  if (!await podeAssinar(quem)) throw new Falha('Em breve. As assinaturas ainda não estão abertas.', 403);
   const doc = lerDocumento(b.documento), torres = lerTorres(b.torres), resumo = resumoDoc(doc);
   const forma = FORMAS.includes(b.forma) ? b.forma : 'UNDEFINED', emp = quem.empresa, celular = lerCelular(b.telefone || emp.telefone);
   return comTrava(`ass:${emp.id}`, async () => {
@@ -120,7 +126,7 @@ export async function assinar(quem, b) {
 
 /* ---- mudar torres ---- */
 export async function mudarTorres(quem, b) {
-  if (!vendaAberta) throw new Falha('As mudanças de plano estão pausadas no momento.', 403);
+  if (!await podeAssinar(quem)) throw new Falha('As mudanças de plano estão pausadas no momento.', 403);
   const torres = lerTorres(b.torres), emp = quem.empresa;
   return comTrava(`ass:${emp.id}`, async () => {
     const p = await um('SELECT * FROM pedidos WHERE empresa_id=? AND codigo IS NOT NULL AND situacao NOT IN (?) ORDER BY id DESC LIMIT 1', [emp.id, FIM]);
@@ -154,7 +160,7 @@ export async function minhaConta(quem) {
   const l = await q("SELECT * FROM pedidos WHERE empresa_id=? AND NOT (situacao='recusada') ORDER BY id DESC", [quem.empresa.id]);
   const torres = JSON.parse(e.torres), atual = l.find(p => p.codigo && !FIM.includes(p.situacao)), cort = await cortesiaDe(quem.empresa.id);
   return {
-    empresa: e.nome, tipo: e.tipo, telefone: e.telefone, acesso: !!e.acesso, teste_usado: !!e.teste_usado, aberta: vendaAberta, torres, conta: torres.length ? calcular(torres, e.tipo, await pctNaCobranca(quem.empresa.id)) : null,
+    empresa: e.nome, tipo: e.tipo, telefone: e.telefone, acesso: !!e.acesso, teste_usado: !!e.teste_usado, aberta: await podeAssinar(quem), torres, conta: torres.length ? calcular(torres, e.tipo, await pctNaCobranca(quem.empresa.id)) : null,
     cortesia: cort && cort.situacao !== 'trocada' ? { pct: cort.pct, ate: cort.ate, ativa: cort.situacao === 'ativa', assinar: !isentoAinda(cort) } : null, atual: atual?.id ?? null,
     pedidos: l.map(p => ({ id: p.id, codigo: p.codigo, situacao: p.situacao, acesso: !!p.acesso, acesso_ate: p.acesso_ate, teste_ate: p.teste_ate, vencimento: p.vencimento, pago_em: p.pago_em, valor: Number(p.valor), itens: JSON.parse(p.itens),
       link: p.link, estorno_link: p.estorno_link, nota_fiscal: p.nota_fiscal, doc_final: p.doc_final, criado: p.criado, cancelavel: !!p.codigo && !FIM.includes(p.situacao), devolvivel: podeDevolver(p) }))

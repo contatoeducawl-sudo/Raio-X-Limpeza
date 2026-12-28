@@ -13,6 +13,7 @@ import * as painel from './painel.mjs';
 import * as dados from './dados.mjs';
 import * as guarda from './guarda.mjs';
 import * as relatorios from './relatorios.mjs';
+import * as avisos from './avisos.mjs';
 import { enviarEmail } from './email.mjs';
 import { calcular, FAIXAS, lerTorres, listaProdutos } from './produtos.mjs';
 
@@ -45,13 +46,13 @@ for (const p of ['img', 'fonts', 'vendor', 'app']) app.use('/' + p, express.stat
 
 /* ---- avisos da central: público, protegido pela assinatura ---- */
 let conferiuEm = 0;
-const conferir = () => cort.conferirCortesias().catch(e => console.error('cortesias', e.message)).then(cob.talvezConferir).catch(e => console.error('conferência', e.message)).then(relatorios.enviarPendentes).catch(e => console.error('relatórios', e.message)).then(guarda.apagarVencidos).catch(e => console.error('guarda', e.message));
+const conferir = () => cort.conferirCortesias().catch(e => console.error('cortesias', e.message)).then(cob.talvezConferir).catch(e => console.error('conferência', e.message)).then(avisos.enviarAvisos).catch(e => console.error('avisos', e.message)).then(relatorios.enviarPendentes).catch(e => console.error('relatórios', e.message)).then(guarda.apagarVencidos).catch(e => console.error('guarda', e.message));
 app.all('/api/aviso-central', express.text({ type: () => true, limit: '1mb' }), async (req, res) => {
   if (req.method !== 'POST') return res.status(405).end();
   let a = null; try { a = await cob.central.lerAviso(typeof req.body === 'string' ? req.body : '', req.headers); } catch { /* corpo que não é JSON */ }
   if (!a) return res.status(401).end();
   if (a.evento === 'ligacao_teste') return res.send('ok');
-  try { await preparar(); await cob.atualizar(a.codigo); res.send('ok'); }
+  try { await preparar(); await cob.atualizar(a.codigo); res.send('ok'); avisos.enviarAvisos().catch(e => console.error('avisos', e.message)); }
   catch (e) { console.error('aviso da central', e.message); res.status(500).end(); }
 });
 
@@ -71,7 +72,7 @@ api.use(async (req, res, next) => {
   req.quem = await contas.quem(req); next();
 });
 const pessoa = (req, res, next) => { if (!req.quem || req.quem.dono) throw new Falha('Entre na sua conta.', 401); next(); };
-const responsavel = (req, res, next) => { if (!req.quem) throw new Falha('Entre na sua conta.', 401); if (!req.quem.responsavel) throw new Falha('Só o responsável pela conta pode fazer isso.', 403); next(); };
+const responsavel = async (req, res, next) => { if (!req.quem) throw new Falha('Entre na sua conta.', 401); if (!req.quem.responsavel) throw new Falha('Só o responsável pela conta pode fazer isso.', 403); req.quem.passe = await contas.temPasse(req); next(); };
 const dono = (req, res, next) => { if (!req.quem) throw new Falha('Entre na sua conta.', 401); if (!req.quem.dono) throw new Falha('Área só para a administração do site.', 403); next(); };
 const comAcesso = async (req, res, next) => { if (!req.quem.suporte && !req.quem.empresa.acesso) throw new Falha('Serviço pausado. Fale com o responsável.', 402, { pausado: true }); next(); };
 const eu = k => !k ? null : { papel: k.papel, dono: !!k.dono, responsavel: !!k.responsavel, nome: k.dono ? k.usuario.nome : k.pessoa.nome, pessoa: k.pessoa?.id ?? null, empresa: k.empresa?.nome ?? null, tipo: k.empresa?.tipo ?? null, cod: k.empresa?.cod ?? null, acesso: !!k.empresa?.acesso };
