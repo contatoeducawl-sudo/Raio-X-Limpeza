@@ -6,7 +6,7 @@ import { crc32 } from 'node:zlib';
 import { cfg } from './config.mjs';
 import { comTrava, Falha, q, transacao, um } from './banco.mjs';
 import { diaSP } from './cobranca.mjs';
-import { jaAmanheceu, lista, maisDias, MES, mesEnviado, PRAZO, primeiroDia, situacaoEmail } from './relatorios.mjs';
+import { jaAmanheceu, jaEnviado, lista, maisDias, MES, PRAZO, primeiroDia, situacaoEmail } from './relatorios.mjs';
 
 const inicioDoDia = dia => Date.parse(`${dia}T00:00:00-03:00`);
 const diaDe = ms => new Date(ms).toLocaleDateString('sv', { timeZone: 'America/Sao_Paulo' });
@@ -15,12 +15,12 @@ const LISTAS = ['antes', 'depois', 'fotos'], codigoDa = f => /^fotos\/([0-9a-f]{
 const fotosDe = j => [j, j.conf].flatMap(o => o && typeof o === 'object' ? LISTAS.flatMap(k => Array.isArray(o[k]) ? o[k].map(codigoDa) : []) : []).filter(Boolean);
 
 /* ---- apagar o que venceu ---- */
-/* Registros e ocorrências, abertas ou não, com as fotos. Um mês só sai depois que o relatório dele foi enviado por e-mail. */
+/* Registros e ocorrências, abertas ou não, com as fotos. Um dia só sai depois que os relatórios da semana e do mês dele foram enviados por e-mail. */
 async function limparEmpresa(empresa) {
   const corte = primeiroDia(), velhos = [], podem = new Map();
   for (const r of await q("SELECT tipo,id,json FROM dados WHERE empresa_id=? AND apagado=0 AND ((tipo='ex' AND dia<?) OR tipo='oc')", [empresa, corte])) {
-    const j = JSON.parse(r.json), mes = String(j.data).slice(0, 7); if (!MES.test(mes) || j.data >= corte) continue;
-    if (!podem.has(mes)) podem.set(mes, await mesEnviado(empresa, mes)); if (podem.get(mes)) velhos.push({ ...r, j });
+    const j = JSON.parse(r.json), dia = String(j.data); if (!MES.test(dia.slice(0, 7)) || dia >= corte) continue;
+    if (!podem.has(dia)) podem.set(dia, await jaEnviado(empresa, dia)); if (podem.get(dia)) velhos.push({ ...r, j });
   }
   if (velhos.length) await transacao(async c => {
     await q('UPDATE empresas SET versao=versao+1 WHERE id=?', [empresa], c); // mesma trava de quem grava registros
