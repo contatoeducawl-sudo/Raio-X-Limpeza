@@ -10,8 +10,8 @@ import { emailLigado, enviarEmail, falhaGeral } from './email.mjs';
 export const maisDias = (dia, n) => new Date(Date.parse(dia + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 export const maisMeses = (mes, n) => { const [a, m] = mes.split('-').map(Number), t = a * 12 + m - 1 + n; return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, '0')}`; };
 export const MES = /^20\d\d-(0[1-9]|1[0-2])$/;
-/* Guarda: 2 meses contados do dia do registro. O de 10/03 sai em 10/05; o de 31/12, no último dia de fevereiro. aviso: dias que o painel mostra adiante. */
-export const PRAZO = { meses: 2, aviso: 7 };
+/* Guarda: 1 mês contado do dia do registro. O de 10/03 sai em 10/04; o de 31/03, em 30/04. aviso: dias que o painel mostra adiante. */
+export const PRAZO = { meses: 1, aviso: 7 };
 export const saiEm = dia => { const m = maisMeses(dia.slice(0, 7), PRAZO.meses), fim = maisDias(maisMeses(m, 1) + '-01', -1), d = m + dia.slice(7); return d < fim ? d : fim; };
 /* Dia mais antigo que ainda fica guardado em `hoje`. */
 export const primeiroDia = (hoje = diaSP()) => { let d = maisDias(hoje, -31 * PRAZO.meses); while (saiEm(d) <= hoje) d = maisDias(d, 1); return d; };
@@ -102,7 +102,7 @@ export async function baixar(empresa, periodo) {
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 async function enviarUm(empresa, tipo, de, ate) {
   const r = await montar(empresa, de, ate), mes = de.slice(0, 7), titulo = tipo === 'mes' ? tituloMes(mes) : 'Relatório da semana', c = r.conta, abertas = r.ocorrencias.filter(o => o.aberta).length;
-  const guarda = tipo === 'mes' ? `Guarde este e-mail. No site, cada registro e cada foto ficam por 2 meses: os de ${nomeMes(mes)} são apagados dia a dia, de ${br(saiEm(de))} a ${br(saiEm(ate))}. As fotos não vão no anexo: para ficar com elas, baixe no painel, em Relatórios.` : `As fotos não vão no anexo. As desta semana começam a ser apagadas em ${br(saiEm(de))}: para ficar com elas, baixe antes no painel, em Relatórios.`;
+  const guarda = tipo === 'mes' ? `Guarde este e-mail. No site, cada registro e cada foto ficam por 1 mês: os de ${nomeMes(mes)} são apagados dia a dia, de ${br(saiEm(de))} a ${br(saiEm(ate))}. As fotos não vão no anexo: para ficar com elas, baixe no painel, em Relatórios.` : `As fotos não vão no anexo. As desta semana começam a ser apagadas em ${br(saiEm(de))}: para ficar com elas, baixe antes no painel, em Relatórios.`;
   const linhas = [['Índice de limpeza', r.indice == null ? 'sem dados' : `${r.indice} de 100`], ['Serviços previstos', c.previstos], ['Feitos', c.ok + c.ress + c.conf], ['Não feitos', c.nf], ['Para refazer', c.ref], ['Ocorrências', r.ocorrencias.length + (abertas ? ` (${abertas} em aberto)` : '')]], painel = `${cfg.site}/#adm/relat`;
   await enviarEmail({
     para: r.email, assunto: `${titulo} · ${r.empresa}`.replace(/[\r\n]+/g, ' '), anexos: [{ filename: `Limpeza ${tipo === 'mes' ? mes : `${de} a ${ate}`}.pdf`, content: pdf(r, titulo), contentType: 'application/pdf' }],
