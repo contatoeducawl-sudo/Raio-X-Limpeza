@@ -39,6 +39,7 @@ A página do site é `servidor/pagina.html`. O `index.html` da raiz é só o avi
 - Relatório semanal (segunda a domingo) e mensal, em PDF sem fotos, para o e-mail do responsável. Período sem registro não gera relatório. Falha é tentada de novo depois de 3 horas. A tabela `relatorios` guarda o que já foi.
 - A conferência roda de hora em hora, e também no primeiro pedido depois de o servidor ligar.
 - Ao mudar o prazo, ajuste os textos em `servidor/pagina.html`, `app/nuvem.js` e o contrato.
+- As fotos são reduzidas no aparelho antes do envio, para ficar entre 150 e 200 KB (`FOTO_MAX`, em `servidor/pagina.html`).
 - O backup é o da hospedagem. `PASTA_FOTOS` precisa ficar dentro da conta de hospedagem para entrar nele.
 
 ## Avisos de cobrança
