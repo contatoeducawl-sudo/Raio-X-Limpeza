@@ -34,7 +34,7 @@ A página do site é `servidor/pagina.html`. O `index.html` da raiz é só o avi
 
 ## Tempo de guarda e relatórios
 
-- Registros, ocorrências e fotos ficam 1 mês, contado do dia do registro (`PRAZO`, em `servidor/relatorios.mjs`): o de 10/03 é apagado em 10/04, por `servidor/guarda.mjs`, uma vez por dia, depois das 6h. Do serviço periódico fica só a data da última vez (`ult`, no cadastro da rotina).
+- Registros, ocorrências e fotos ficam 2 meses, contados do dia do registro (`PRAZO`, em `servidor/relatorios.mjs`): o de 10/03 é apagado em 10/05, por `servidor/guarda.mjs`, uma vez por dia, depois das 6h. Do serviço periódico fica só a data da última vez (`ult`, no cadastro da rotina).
 - **Um mês só é apagado depois que o relatório mensal dele foi enviado.** Sem caixa postal configurada, nada é apagado.
 - Relatório semanal (segunda a domingo) e mensal, em PDF sem fotos, para o e-mail do responsável. Período sem registro não gera relatório. Falha é tentada de novo depois de 3 horas. A tabela `relatorios` guarda o que já foi.
 - A conferência roda de hora em hora, e também no primeiro pedido depois de o servidor ligar.
