@@ -65,4 +65,6 @@ A página do site é `servidor/pagina.html`. O `index.html` da raiz é só o avi
 - Sessão da administração do site dura 1 dia. Login tem limite de tentativas por e-mail e por endereço.
 - Pedidos sem conta aceitam no máximo 200 KB; aviso de morador, até 3 fotos de 1,5 MB.
 - Testes de segurança ficam fora do repositório, junto com os de integração (`seguranca.mjs`).
+- Administração do site: verificação em duas etapas (aplicativo autenticador), ligada em Sistema. Celular perdido: grave `ADMIN_2FA=desligar` na Hostinger, reinicie, entre só com a senha, ligue de novo e apague a variável.
+- Sistema > Baixar cópia do banco: todo o banco em JSON, sem senhas, sessões nem segredos, para guardar fora da Hostinger.
 - Nunca coloque chaves, senhas ou segredos neste repositório: ele é público.
