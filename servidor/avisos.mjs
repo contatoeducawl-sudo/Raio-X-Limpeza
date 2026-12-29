@@ -45,7 +45,7 @@ async function mandar(p, tipo, hoje) {
     html: `<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#19212a;max-width:560px"><p>Olá, ${esc(p.resp)}.</p><h2 style="color:#0d2236;margin:0 0 4px">${esc(c.titulo)}</h2><p style="margin:0 0 14px">${esc(p.empresa)}</p><table style="border-collapse:collapse;width:100%">${c.linhas.map(([a, b]) => `<tr><td style="padding:7px 0;border-bottom:1px solid #dadee3">${a}</td><td style="padding:7px 0;border-bottom:1px solid #dadee3;text-align:right"><b>${esc(b)}</b></td></tr>`).join('')}</table>${c.frases.map(f => `<p>${esc(f)}</p>`).join('')}<p><a href="${esc(url)}" style="display:inline-block;background:#0d2236;color:#fff;padding:11px 18px;border-radius:6px;text-decoration:none">${esc(rotulo)}</a></p></div>`
   });
 }
-const NOMES = { v: 'lembrete de vencimento', a: 'aviso de atraso', c: 'assinatura cancelada por falta de pagamento', p: 'pagamento confirmado', f: 'fim da assinatura' };
+export const NOMES = { v: 'lembrete de vencimento', a: 'aviso de atraso', c: 'assinatura cancelada por falta de pagamento', p: 'pagamento confirmado', f: 'fim da assinatura' };
 const ler = id => um("SELECT p.*, e.nome AS empresa, u.nome AS resp, u.email FROM pedidos p JOIN empresas e ON e.id=p.empresa_id JOIN usuarios u ON u.empresa_id=e.id AND u.papel='responsavel' WHERE p.id=?", [id]);
 
 /* Roda de hora em hora e a cada aviso da central, das 8h às 20h. O que falhou é tentado de novo depois de 3 horas. */
