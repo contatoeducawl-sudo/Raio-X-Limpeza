@@ -14,7 +14,8 @@ import * as dados from './dados.mjs';
 import * as guarda from './guarda.mjs';
 import * as relatorios from './relatorios.mjs';
 import * as avisos from './avisos.mjs';
-import { enviarEmail } from './email.mjs';
+import * as correio from './correio.mjs';
+import { enviarEmail, explicar } from './email.mjs';
 import { calcular, FAIXAS, lerTorres, listaProdutos } from './produtos.mjs';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -46,7 +47,7 @@ for (const p of ['img', 'fonts', 'vendor', 'app']) app.use('/' + p, express.stat
 
 /* ---- avisos da central: público, protegido pela assinatura ---- */
 let conferiuEm = 0;
-const conferir = () => cort.conferirCortesias().catch(e => console.error('cortesias', e.message)).then(cob.talvezConferir).catch(e => console.error('conferência', e.message)).then(avisos.enviarAvisos).catch(e => console.error('avisos', e.message)).then(relatorios.enviarPendentes).catch(e => console.error('relatórios', e.message)).then(guarda.apagarVencidos).catch(e => console.error('guarda', e.message));
+const conferir = () => cort.conferirCortesias().catch(e => console.error('cortesias', e.message)).then(cob.talvezConferir).catch(e => console.error('conferência', e.message)).then(avisos.enviarAvisos).catch(e => console.error('avisos', e.message)).then(correio.enviarFila).catch(e => console.error('fila de e-mails', e.message)).then(relatorios.enviarPendentes).catch(e => console.error('relatórios', e.message)).then(guarda.apagarVencidos).catch(e => console.error('guarda', e.message));
 app.all('/api/aviso-central', express.text({ type: () => true, limit: '1mb' }), async (req, res) => {
   if (req.method !== 'POST') return res.status(405).end();
   let a = null; try { a = await cob.central.lerAviso(typeof req.body === 'string' ? req.body : '', req.headers); } catch { /* corpo que não é JSON */ }
@@ -178,9 +179,13 @@ api.post('/admin/email-teste', async (req, res) => {
   contas.limite('mail', 5, 15); const para = contas.texto(req.body?.para, 160).toLowerCase() || req.quem.usuario.email;
   if (!/^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]+$/.test(para)) throw new Falha('Confira o endereço de e-mail.');
   try { await enviarEmail({ para, assunto: 'Teste do Raio-X Limpeza', texto: 'O e-mail do site está funcionando.', html: '<p>O e-mail do site está funcionando.</p>' }); }
-  catch (e) { console.error('e-mail de teste', e.code, e.message); throw new Falha(e.code === 'SEM_EMAIL' ? e.message : e.code === 'EENVELOPE' ? 'O endereço foi recusado. Confira se está escrito certo.' : e.code === 'EAUTH' ? 'A caixa postal recusou o e-mail ou a senha. Confira EMAIL_USUARIO e EMAIL_SENHA na Hostinger.' : 'Não deu para enviar. Tente de novo em alguns minutos.', 502); }
-  await painel.anotar(`Enviou um e-mail de teste para ${para}`); res.json({ para });
+  catch (e) { console.error('e-mail de teste', e.code, e.message); throw new Falha(explicar(e), 502); }
+  await correio.registrarTeste(para, 'Teste do Raio-X Limpeza'); await painel.anotar(`Enviou um e-mail de teste para ${para}`); res.json({ para });
 });
+api.get('/admin/emails', async (req, res) => res.json(await correio.situacao()));
+api.post('/admin/emails/ver', async (req, res) => res.json(await correio.ver(req.body ?? {})));
+api.post('/admin/emails', async (req, res) => { contas.limite('emails', 60, 15); res.json(await correio.enviar(req.body ?? {})); });
+api.post('/admin/emails/cancelar', async (req, res) => res.json(await correio.cancelarFila()));
 api.post('/admin/produtos', async (req, res) => res.json(await cob.enviarProdutos()));
 api.post('/admin/vendas/:codigo/cancelar', async (req, res) => { await cob.donoCancelar(req.params.codigo); await painel.anotar(`Cancelou a venda ${req.params.codigo}`, await empresaDe(req.params.codigo)); res.json({ ok: true }); });
 api.post('/admin/vendas/:codigo/estornar', async (req, res) => { await cob.donoDevolver(req.params.codigo); await painel.anotar(`Estornou a venda ${req.params.codigo}`, await empresaDe(req.params.codigo)); res.json({ ok: true }); });

@@ -26,7 +26,7 @@ A página do site é `servidor/pagina.html`. O `index.html` da raiz é só o avi
 | `PASTA_FOTOS` | pasta das fotos, fora da pasta do site; padrão `~/raio-x-limpeza-fotos` |
 
 - Avisos da central: `POST /api/aviso-central`, protegido pela assinatura.
-- Painel administrativo (`#geral`, `#clientes`, `#cliente/CODIGO`, `#cortesias`, `#financeiro`, `#sistema`): só a conta de administração entra. Ela também abre a operação de qualquer condomínio (`servidor/painel.mjs`), sem registrar nem conferir limpeza, e cada abertura fica na tabela `atividade`. As regras de cortesia ficam em `servidor/cortesias.mjs`.
+- Painel administrativo (`#geral`, `#clientes`, `#cliente/CODIGO`, `#cortesias`, `#emails`, `#financeiro`, `#sistema`): só a conta de administração entra. Ela também abre a operação de qualquer condomínio (`servidor/painel.mjs`), sem registrar nem conferir limpeza, e cada abertura fica na tabela `atividade`. As regras de cortesia ficam em `servidor/cortesias.mjs`.
 - Desconto de 1 a 99% é aplicado depois do desconto de administradora e vai para a central em reais; a cobrança mínima é R$ 5,00. Isenção (100%) não passa pela central: o acesso é liberado aqui, mesmo com `COBRANCA=fechada`. Uma conferência de hora em hora termina o que venceu e volta o valor ao normal.
 - Preços e faixas: `servidor/produtos.mjs`. Ao mudar, reinicie o servidor (os produtos são enviados ao ligar) e ajuste o texto em `servidor/pagina.html`.
 - `servidor/central-wl.mjs` veio pronto da WL Central: não alterar.
@@ -48,6 +48,12 @@ A página do site é `servidor/pagina.html`. O `index.html` da raiz é só o avi
 - Antes de cada aviso o servidor consulta a central. Com 30 dias de atraso, pede a ela o cancelamento (`PRAZOS`, iguais aos do contrato de adesão).
 - Multa e juros são calculados por quem cobra (central e Asaas), nunca aqui. Para o cliente não receber em dobro, os avisos do Asaas precisam estar desligados.
 - Com `COBRANCA=fechada`, só quem entrou por `/administracao` no mesmo navegador consegue assinar, e só com a central em modo de teste. Serve para a compra de teste.
+
+## E-mails da administração
+
+- A página `#emails` (`servidor/correio.mjs`) envia para um cliente, um grupo ou um endereço, com texto pronto ou livre, e mostra o histórico junto com os automáticos. A tabela `emails` guarda o que foi escrito.
+- Com a opção de cobrança, só recebe quem tem cobrança em aberto. A central é consultada antes de cada envio, e o botão leva ao link dela.
+- A caixa da Hostinger envia 100 e-mails por dia. O que a administração escreve para em 85 nas últimas 24 horas (`LIMITE`); o que sobra de um grupo fica na fila e sai na conferência de hora em hora.
 
 ## Segurança
 
