@@ -175,10 +175,11 @@ api.get('/admin/ligacao', async (req, res) => {
 const empresaDe = async codigo => (await um('SELECT empresa_id FROM pedidos WHERE codigo=?', [codigo]))?.empresa_id ?? null;
 api.get('/admin/guarda', async (req, res) => res.json(await guarda.situacao()));
 api.post('/admin/email-teste', async (req, res) => {
-  contas.limite('mail', 5, 15); const para = req.quem.usuario.email;
+  contas.limite('mail', 5, 15); const para = contas.texto(req.body?.para, 160).toLowerCase() || req.quem.usuario.email;
+  if (!/^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]+$/.test(para)) throw new Falha('Confira o endereço de e-mail.');
   try { await enviarEmail({ para, assunto: 'Teste do Raio-X Limpeza', texto: 'O e-mail do site está funcionando.', html: '<p>O e-mail do site está funcionando.</p>' }); }
-  catch (e) { console.error('e-mail de teste', e.code, e.message); throw new Falha(e.code === 'SEM_EMAIL' ? e.message : e.code === 'EAUTH' ? 'A caixa postal recusou o e-mail ou a senha. Confira EMAIL_USUARIO e EMAIL_SENHA na Hostinger.' : 'Não deu para enviar. Tente de novo em alguns minutos.', 502); }
-  await painel.anotar('Enviou um e-mail de teste'); res.json({ para });
+  catch (e) { console.error('e-mail de teste', e.code, e.message); throw new Falha(e.code === 'SEM_EMAIL' ? e.message : e.code === 'EENVELOPE' ? 'O endereço foi recusado. Confira se está escrito certo.' : e.code === 'EAUTH' ? 'A caixa postal recusou o e-mail ou a senha. Confira EMAIL_USUARIO e EMAIL_SENHA na Hostinger.' : 'Não deu para enviar. Tente de novo em alguns minutos.', 502); }
+  await painel.anotar(`Enviou um e-mail de teste para ${para}`); res.json({ para });
 });
 api.post('/admin/produtos', async (req, res) => res.json(await cob.enviarProdutos()));
 api.post('/admin/vendas/:codigo/cancelar', async (req, res) => { await cob.donoCancelar(req.params.codigo); await painel.anotar(`Cancelou a venda ${req.params.codigo}`, await empresaDe(req.params.codigo)); res.json({ ok: true }); });
