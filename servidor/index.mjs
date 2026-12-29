@@ -15,6 +15,8 @@ import * as guarda from './guarda.mjs';
 import * as relatorios from './relatorios.mjs';
 import * as avisos from './avisos.mjs';
 import * as correio from './correio.mjs';
+import * as df from './dois-fatores.mjs';
+import { baixarCopia } from './copia.mjs';
 import { enviarEmail, explicar } from './email.mjs';
 import { calcular, FAIXAS, lerTorres, listaProdutos } from './produtos.mjs';
 
@@ -91,7 +93,8 @@ api.post('/cadastro', async (req, res) => {
 api.post('/entrar', async (req, res) => {
   contas.limite('ent:' + req.ip, 30, 15); contas.limite('ent:' + String(req.body?.email).toLowerCase().slice(0, 160), 10, 15);
   const u = await contas.entrar(req.body ?? {});
-  if (u.papel === 'dono') await contas.darPasse(res, u.id);
+  /* Administração do site: com a verificação em duas etapas ligada, a senha sozinha não basta. */
+  if (u.papel === 'dono') { await df.conferirEntrada(req.body?.codigo); await contas.darPasse(res, u.id); }
   else if (!cfg.aberto && !await contas.temPasse(req)) throw new Falha('O Raio-X Limpeza está em configuração. O acesso será aberto em breve.', 503);
   /* A administração do site mexe no Financeiro: a sessão dela dura 1 dia. */
   await contas.abrirSessao(res, { usuario: u.id, dias: u.papel === 'dono' ? 1 : 30 });
@@ -186,6 +189,12 @@ api.get('/admin/emails', async (req, res) => res.json(await correio.situacao()))
 api.post('/admin/emails/ver', async (req, res) => res.json(await correio.ver(req.body ?? {})));
 api.post('/admin/emails', async (req, res) => { contas.limite('emails', 60, 15); res.json(await correio.enviar(req.body ?? {})); });
 api.post('/admin/emails/cancelar', async (req, res) => res.json(await correio.cancelarFila()));
+/* verificação em duas etapas e cópia do banco */
+api.get('/admin/2fa', async (req, res) => res.json(await df.situacao()));
+api.post('/admin/2fa/ligar', async (req, res) => res.json(await df.iniciar(req.quem.usuario.email)));
+api.post('/admin/2fa/confirmar', async (req, res) => { contas.limite('2fa:' + req.quem.usuario.id, 10, 15); await df.confirmar(req.body?.codigo); await painel.anotar('Ligou a verificação em duas etapas'); res.json({ ok: true }); });
+api.post('/admin/2fa/desligar', async (req, res) => { contas.limite('2fa:' + req.quem.usuario.id, 10, 15); await df.desligar(req.body?.codigo); await painel.anotar('Desligou a verificação em duas etapas'); res.json({ ok: true }); });
+api.get('/admin/copia.json', async (req, res) => { contas.limite('copia', 6, 60); await painel.anotar('Baixou a cópia de segurança do banco'); await baixarCopia(res); });
 api.post('/admin/produtos', async (req, res) => res.json(await cob.enviarProdutos()));
 api.post('/admin/vendas/:codigo/cancelar', async (req, res) => { await cob.donoCancelar(req.params.codigo); await painel.anotar(`Cancelou a venda ${req.params.codigo}`, await empresaDe(req.params.codigo)); res.json({ ok: true }); });
 api.post('/admin/vendas/:codigo/estornar', async (req, res) => { await cob.donoDevolver(req.params.codigo); await painel.anotar(`Estornou a venda ${req.params.codigo}`, await empresaDe(req.params.codigo)); res.json({ ok: true }); });
@@ -208,7 +217,7 @@ app.listen(cfg.porta, () => console.log(`Raio-X Limpeza na porta ${cfg.porta}, c
 /* Ao ligar: cria as tabelas, a conta de administração e envia os produtos. Se falhar, o site segue no ar e tenta de novo. */
 let donoOk = false, produtosOk = false;
 async function aoLigar() {
-  try { await preparar(); if (!donoOk) { await contas.prepararDono(); donoOk = true; } } catch (e) { console.error('banco', e.code ?? e.message); }
+  try { await preparar(); if (!donoOk) { await contas.prepararDono(); await df.prepararDoisFatores(); donoOk = true; } } catch (e) { console.error('banco', e.code ?? e.message); }
   if (centralPronta && !produtosOk) try { await cob.enviarProdutos(); produtosOk = true; console.log('produtos enviados à central'); } catch (e) { console.error('produtos', e.message); }
 }
 aoLigar(); setInterval(() => { if (!donoOk || (centralPronta && !produtosOk)) aoLigar(); }, 6e4).unref();
