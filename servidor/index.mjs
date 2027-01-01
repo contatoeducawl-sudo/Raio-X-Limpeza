@@ -140,7 +140,7 @@ const daGuarda = [pessoa, (req, res, next) => { if (req.quem.papel !== 'admin') 
 api.get('/guarda', daGuarda, async (req, res) => res.json(await guarda.aviso(req.quem.empresa.id)));
 api.get('/guarda/fotos.zip', daGuarda, async (req, res) => { contas.limite('zip:' + req.quem.empresa.id, 20, 60); await guarda.baixarFotos(req.quem.empresa.id, String(req.query.de), String(req.query.ate), res); });
 api.get('/relatorios/:periodo', daGuarda, async (req, res) => {
-  contas.limite('rel:' + req.quem.empresa.id, 30, 60); const p = String(req.params.periodo), b = await relatorios.baixar(req.quem.empresa.id, p);
+  contas.limite('rel:' + req.quem.empresa.id, 30, 60); const p = String(req.params.periodo), b = await relatorios.baixar(req.quem.empresa.id, p, req.quem.pessoa.nome);
   res.set('Content-Disposition', `attachment; filename="limpeza-${p}.pdf"`).type('pdf').send(b);
 });
 
