@@ -22,16 +22,18 @@ p{color:#b8251a;margin:.75rem 0 0}
 <h1>Administração do site</h1>
 <label>E-mail<input name="email" type="email" autocomplete="username" required></label>
 <label>Senha<input name="senha" type="password" autocomplete="current-password" required></label>
-<label id="lc" hidden>Código do aplicativo autenticador<input name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+<label id="lc" hidden>Código que chegou no seu e-mail<input name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
 <button>Entrar</button>
 <p id="e" role="alert" hidden></p>
+<button type="button" id="outro" hidden style="margin-top:.75rem;background:#fff">Mandar outro código</button>
 </form>
 <script>
 document.getElementById('f').addEventListener('submit',async ev=>{
   ev.preventDefault();const e=document.getElementById('e');e.hidden=true;let m='Sem conexão. Tente de novo.';
   try{const r=await fetch('/api/entrar',{method:'POST',headers:{'Content-Type':'application/json','X-RXL':'1'},body:JSON.stringify(Object.fromEntries(new FormData(ev.target)))});
-    if(r.ok){location.href='/#geral';return}const j=await r.json();m=j.erro;if(j.codigo){const l=document.getElementById('lc'),i=l.querySelector('input');l.hidden=false;i.required=true;i.focus()}}catch(x){}
+    if(r.ok){location.href='/#geral';return}const j=await r.json();m=j.erro;e.style.color=j.enviado?'#1d5b33':'';if(j.codigo){const l=document.getElementById('lc'),i=l.querySelector('input');l.hidden=false;i.required=true;if(j.enviado)i.value='';i.focus();document.getElementById('outro').hidden=false}}catch(x){}
   e.textContent=m;e.hidden=false});
+document.getElementById('outro').addEventListener('click',()=>{const i=document.querySelector('[name=codigo]');i.value='';i.required=false;document.getElementById('f').requestSubmit()});
 </script>
 </body>
 </html>
