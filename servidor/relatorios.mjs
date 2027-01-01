@@ -62,8 +62,8 @@ function abrirPdf() {
 const COR = { nav: [13, 34, 54], yel: [255, 214, 0], ok: [47, 140, 80], red: [190, 50, 40], warn: [200, 125, 20], blue: [40, 100, 180], gray: [96, 104, 114] };
 /* As letras do PDF não têm emoji nem alguns sinais: tira o que sairia como rabisco. */
 const t1 = s => String(s ?? '').replace(/[\u2013\u2014]/g, '-').replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[^\n\u0020-\u007e\u00a0-\u00ff]/g, '');
-/* `fotos`: resultado de reduzir(); sem ele, o PDF sai só com os textos. */
-export function pdf(r, titulo, fotos = null) {
+/* `fotos`: resultado de reduzir(); sem ele, o PDF sai só com os textos. `destino`: "baixado por Fulano" ou "enviado por e-mail a Fulano", na lateral de cada página. */
+export function pdf(r, titulo, destino, fotos = null) {
   const d = abrirPdf(), M = 14, L = 210 - 2 * M; let y = 0;
   const letra = (n, c = [25, 30, 36], forte = false) => { d.setFont('helvetica', forte ? 'bold' : 'normal'); d.setFontSize(n); d.setTextColor(...c); };
   const topo = () => { d.setFillColor(...COR.nav); d.rect(0, 0, 210, 16, 'F'); d.setFillColor(...COR.yel); d.rect(0, 16, 210, 1.2, 'F'); letra(11, COR.yel, true); d.text('RAIO-X LIMPEZA', M, 10); letra(9, [255, 255, 255], true); d.text(d.splitTextToSize(t1(r.empresa), 110)[0] ?? '', 210 - M, 10, { align: 'right' }); y = 26; };
@@ -92,7 +92,10 @@ export function pdf(r, titulo, fotos = null) {
   for (const o of r.ocorrencias) { if (fotos && o.fotos) cabe(66); bloco(o.aberta ? ['ABERTA', 'red'] : ['RESOLVIDA', 'ok'], `${o.tipo} · ${o.area}`, [`${br(o.data)} ${o.hora} · ${o.por}`, o.desc, o.nota && `Solução: ${o.nota}`, o.fotos && `${o.fotos} foto(s)`].filter(Boolean).join('\n')); galeria(o.imagens); }
   secao(`Todos os registros de limpeza (${r.registros.length})`); if (!r.registros.length) linha(['Nenhum registro no período.'], [L]);
   for (const x of r.registros) { if (fotos && x.fotos) cabe(66); bloco(SIT[x.st] ?? SIT.conf, `${x.area} · ${x.servico}`, [`${br(x.data)}, ${x.ini} às ${x.fim} · ${x.por} · ${x.qr ? 'QR lido no local' : 'sem QR'} · checklist ${x.itens} · ${x.fotos} foto(s)`, x.obs && `Obs.: ${x.obs}`, x.conf && `Conferido por ${x.conf.por}${x.conf.texto ? ': ' + x.conf.texto : ''}`].filter(Boolean).join('\n')); galeria(x.imagens); }
-  const n = d.getNumberOfPages(); for (let i = 1; i <= n; i++) { d.setPage(i); letra(7.4, COR.gray); d.text(`Raio-X Limpeza · gerado em ${br(diaSP())}`, M, 290); d.text(`Página ${i} de ${n}`, 210 - M, 290, { align: 'right' }); }
+  /* Lateral esquerda: qual relatório é, para quem foi, quando e o sistema. Mesmo texto em servidor/pagina.html (lado). */
+  const agora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }), lado = t1(`${titulo} ${destino} em ${br(diaSP())} às ${agora} · Gerado pelo sistema Raio-X Limpeza · WL Educação, Tecnologia e Inovação Ltda · CNPJ 70.294.051/0001-59`);
+  letra(6.5); const corpo = Math.min(6.5, 6.5 * 250 / d.getTextWidth(lado));
+  const n = d.getNumberOfPages(); for (let i = 1; i <= n; i++) { d.setPage(i); letra(7.4, COR.gray); d.text(`Raio-X Limpeza · gerado em ${br(diaSP())}`, M, 290); d.text(`Página ${i} de ${n}`, 210 - M, 290, { align: 'right' }); letra(corpo, COR.gray); d.text(lado, 7.5, 276, { angle: 90 }); }
   return Buffer.from(d.output('arraybuffer'));
 }
 /* Primeiro dia do período que ainda está guardado: o que já foi apagado não pode contar como "não feito". */
@@ -109,19 +112,19 @@ const tituloMes = mes => `Relatório de ${nomeMes(mes)}`;
 /* A semana leva as fotos; o mês, não: elas já foram nos relatórios das semanas. */
 const fotosDaSemana = (empresa, r, limite) => reduzir(empresa, [...r.ocorrencias, ...r.registros].flatMap(o => o.imagens.map(i => i.foto)), limite);
 /* Mês (2027-03) ou semana, pela segunda-feira dela (2027-03-01). */
-export async function baixar(empresa, periodo) {
+export async function baixar(empresa, periodo, quem) {
   const mes = MES.test(periodo), sem = !mes && MES.test(periodo.slice(0, 7)) && /^.{7}-\d\d$/.test(periodo) && Number.isFinite(Date.parse(periodo)) && diaSemana(periodo) === 1;
   if (!mes && !sem) throw new Falha('Período inválido.', 404);
   const [ini, ate] = mes ? limites(periodo) : [periodo, maisDias(periodo, 6)], de = await desdeQuando(empresa, ini, ate), r = await montar(empresa, de, ate);
   if (!r.registros.length && !r.ocorrencias.length) throw new Falha('Nenhum registro nesse período.', 404);
-  return pdf(r, mes ? tituloMes(periodo) : 'Relatório da semana', mes ? null : await fotosDaSemana(empresa, r));
+  return pdf(r, mes ? tituloMes(periodo) : 'Relatório da semana', `baixado por ${quem}`, mes ? null : await fotosDaSemana(empresa, r));
 }
 
 /* ---- envio ---- */
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 async function enviarUm(empresa, tipo, de, ate, limite) {
   const r = await montar(empresa, de, ate), mes = de.slice(0, 7), titulo = tipo === 'mes' ? tituloMes(mes) : 'Relatório da semana', c = r.conta, abertas = r.ocorrencias.filter(o => o.aberta).length;
-  const fotos = tipo === 'mes' ? null : await fotosDaSemana(empresa, r, limite), arquivo = pdf(r, titulo, fotos), painelTem = 'no painel, em Relatórios';
+  const fotos = tipo === 'mes' ? null : await fotosDaSemana(empresa, r, limite), arquivo = pdf(r, titulo, `enviado por e-mail a ${r.resp}`, fotos), painelTem = 'no painel, em Relatórios';
   const guarda = tipo === 'mes' ? `Atenção: no site, cada registro e cada foto ficam por 1 mês. Os de ${nomeMes(mes)} são apagados dia a dia, de ${br(saiEm(de))} a ${br(saiEm(ate))}. Guarde este e-mail. As fotos foram nos relatórios de cada semana e ainda podem ser baixadas ${painelTem}, até serem apagadas.` : `Atenção: no site, cada registro e cada foto ficam por 1 mês. Os desta semana começam a ser apagados em ${br(saiEm(de))}. Guarde este e-mail.${fotos.fora ? ` ${fotos.fora} de ${r.fotos} fotos não couberam no arquivo: baixe ${painelTem}, antes dessa data.` : ''}`;
   const anexo = `Tudo o que foi registrado${r.fotos > (fotos?.fora ?? r.fotos) ? ', com as fotos,' : ''} está no PDF em anexo.`;
   const linhas = [['Índice de limpeza', r.indice == null ? 'sem dados' : `${r.indice} de 100`], ['Serviços previstos', c.previstos], ['Feitos', c.ok + c.ress + c.conf], ['Não feitos', c.nf], ['Para refazer', c.ref], ['Ocorrências', r.ocorrencias.length + (abertas ? ` (${abertas} em aberto)` : '')]], painel = `${cfg.site}/#adm/relat`;
