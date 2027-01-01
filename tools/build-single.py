@@ -4,7 +4,7 @@
 Uso: python3 tools/build-single.py SAIDA.html
 Imagens, fontes e bibliotecas de vendor/ entram embutidas no próprio HTML.
 """
-import base64, mimetypes, pathlib, re, sys
+import base64, json, mimetypes, pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 out = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else 'raio-x-limpeza.html')
@@ -19,10 +19,14 @@ def js(rel):
     return (ROOT / rel).read_text(encoding='utf-8').replace('</script', '<\\/script')
 
 # bibliotecas
-for lib in ('vendor/qrcode.min.js', 'vendor/jspdf.umd.min.js', 'app/nuvem.js'):
+for lib in ('vendor/qrcode.min.js', 'vendor/jspdf.umd.min.js', 'app/nuvem.js', 'app/animacoes.js'):
     tag = f'<script src="{lib}"></script>'
     assert tag in html, tag
     html = html.replace(tag, '<script>' + js(lib) + '</script>')
+# animações: no arquivo único não há de onde buscar, então vão junto
+anim = {p.stem: p.read_text(encoding='utf-8') for p in sorted((ROOT / 'img/anim').glob('*.svg'))}
+html = html.replace('<script>/* Animações do site.', '<script>window.ANIM=' + json.dumps(anim, ensure_ascii=False).replace('</', '<\\/') + '</script>\n<script>/* Animações do site.', 1)
+assert 'window.ANIM=' in html
 # leitor de QR: carregado só quando a câmera abre
 html = html.replace('<script>\n\'use strict\';', '<script type="text/plain" id="jsqr-src">' + js('vendor/jsQR.min.js') + '</script>\n<script>\n\'use strict\';', 1)
 old = "const s=document.createElement('script');s.src='vendor/jsQR.min.js';"
