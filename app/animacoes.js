@@ -50,19 +50,19 @@ const ANI=(()=>{
  document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#lerqr'))leitura(true)});
 
  /* índice de limpeza: ponteiro sai do zero */
- function ponteiro(c){const g=c.querySelector('.gauge2');if(calmo||!g)return;const n=g.querySelector('.v'),l=g.querySelector('line'),v=+n.textContent;if(!l||!(v>0))return;
-  l.style.transformOrigin='150px 150px';l.animate([{transform:`rotate(${-1.8*v}deg)`},{transform:'rotate(0deg)'}],{duration:1500,easing:'cubic-bezier(.3,1.25,.5,1)'});conta(n,0,v,1300,String)}
+ function ponteiro(c,de=0){const g=c.querySelector('.gauge2');if(calmo||!g)return;const n=g.querySelector('.v'),l=g.querySelector('line'),v=+n.textContent;if(!l||isNaN(v))return;
+  l.style.transformOrigin='150px 150px';l.animate([{transform:`rotate(${1.8*(de-v)}deg)`},{transform:'rotate(0deg)'}],{duration:de?800:1500,easing:'cubic-bezier(.3,1.25,.5,1)'});conta(n,de,v,de?700:1300,String)}
 
  /* chamada pela página sempre que o site é desenhado */
  function site(){
-  cada('.an[data-an]:not(.brilho)',el=>{const n=el.dataset.an;
+  cada('.an[data-an]:not(.brilho):not([data-manual])',el=>{const n=el.dataset.an;
    if(n==='varredura')return varredura(el);
    if(n==='leitura')return calmo?0:ao(el,()=>monta(el).then(()=>ao(el,()=>leitura(false),{threshold:.9})),{rootMargin:'300px'});
    ao(el,()=>monta(el).then(ok=>{if(ok&&!calmo)ao(el,()=>setTimeout(toca,(+el.dataset.ordem||0)*260,el),{threshold:.9})}),{rootMargin:'300px'})});
   if(calmo)return;
   const uma=(k,s,f,op)=>{if(!feitos.has(k))cada(s,el=>ao(el,()=>{if(feitos.has(k))return;feitos.add(k);f(el)},op))};
   uma('num','#stats',el=>el.querySelectorAll('b').forEach(b=>{const m=/^(\d+)(\D*)$/.exec(b.textContent);if(m)conta(b,0,+m[1],1100,v=>v+m[2])}),{threshold:.6});
-  uma('gauge','#sitegauge',ponteiro,{threshold:.6});
+  uma('gauge','#sitegauge',el=>ponteiro(el),{threshold:.6});
   /* os blocos sobem de leve quando aparecem */
   [['#como .flow'],['#svcgrid','article'],['#ambgrid','figure'],['#perfis .who4','article'],['#sim'],['#planos .plans','article']].forEach(([s,f])=>uma('sobe'+s,s,el=>(f?[...el.querySelectorAll(f)]:[el]).forEach((c,i)=>c.animate([{opacity:0,translate:'0 26px'},{opacity:1,translate:'0 0'}],{duration:700,delay:Math.min(i,7)*70,easing:sobe,fill:'backwards'})),{threshold:0}));
   /* no celular não existe passar o mouse: as fotos brilham quando chegam na tela */
@@ -72,4 +72,4 @@ const ANI=(()=>{
  const medidas=()=>({n:todos('#sim .big4 b').map(b=>+b.textContent.replace(/\D/g,'')),b:Object.fromEntries(todos('#sim .cbar').map(c=>[c.firstElementChild.textContent,c.querySelector('i').style.width]))});
  function simula(a){if(calmo||!a.n.length)return;todos('#sim .big4 b').forEach((b,i)=>conta(b,a.n[i],+b.textContent.replace(/\D/g,''),450,v=>v.toLocaleString('pt-BR')));
   todos('#sim .cbar').forEach(c=>{const i=c.querySelector('i'),de=a.b[c.firstElementChild.textContent]||'0%';if(de!==i.style.width)i.animate([{width:de},{width:i.style.width}],{duration:450,easing:sobe})})}
- return {site,medidas,simula}})();
+ return {site,medidas,simula,monta,toca,para,conta,brilha,ponteiro}})();

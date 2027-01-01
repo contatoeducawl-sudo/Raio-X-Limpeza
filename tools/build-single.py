@@ -19,7 +19,7 @@ def js(rel):
     return (ROOT / rel).read_text(encoding='utf-8').replace('</script', '<\\/script')
 
 # bibliotecas
-for lib in ('vendor/qrcode.min.js', 'vendor/jspdf.umd.min.js', 'app/nuvem.js', 'app/animacoes.js'):
+for lib in ('vendor/qrcode.min.js', 'vendor/jspdf.umd.min.js', 'app/nuvem.js', 'app/animacoes.js', 'app/interacoes.js'):
     tag = f'<script src="{lib}"></script>'
     assert tag in html, tag
     html = html.replace(tag, '<script>' + js(lib) + '</script>')
