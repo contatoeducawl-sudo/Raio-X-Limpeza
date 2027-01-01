@@ -93,8 +93,8 @@ api.post('/cadastro', async (req, res) => {
 api.post('/entrar', async (req, res) => {
   contas.limite('ent:' + req.ip, 30, 15); contas.limite('ent:' + String(req.body?.email).toLowerCase().slice(0, 160), 10, 15);
   const u = await contas.entrar(req.body ?? {});
-  /* Administração do site: com a verificação em duas etapas ligada, a senha sozinha não basta. */
-  if (u.papel === 'dono') { await df.conferirEntrada(req.body?.codigo); await contas.darPasse(res, u.id); }
+  /* Administração do site: depois da senha, o código que chega no e-mail. */
+  if (u.papel === 'dono') { await df.conferirEntrada(u, req.body?.codigo); await contas.darPasse(res, u.id); }
   else if (!cfg.aberto && !await contas.temPasse(req)) throw new Falha('O Raio-X Limpeza está em configuração. O acesso será aberto em breve.', 503);
   /* A administração do site mexe no Financeiro: a sessão dela dura 1 dia. */
   await contas.abrirSessao(res, { usuario: u.id, dias: u.papel === 'dono' ? 1 : 30 });
@@ -189,11 +189,8 @@ api.get('/admin/emails', async (req, res) => res.json(await correio.situacao()))
 api.post('/admin/emails/ver', async (req, res) => res.json(await correio.ver(req.body ?? {})));
 api.post('/admin/emails', async (req, res) => { contas.limite('emails', 60, 15); res.json(await correio.enviar(req.body ?? {})); });
 api.post('/admin/emails/cancelar', async (req, res) => res.json(await correio.cancelarFila()));
-/* verificação em duas etapas e cópia do banco */
-api.get('/admin/2fa', async (req, res) => res.json(await df.situacao()));
-api.post('/admin/2fa/ligar', async (req, res) => res.json(await df.iniciar(req.quem.usuario.email)));
-api.post('/admin/2fa/confirmar', async (req, res) => { contas.limite('2fa:' + req.quem.usuario.id, 10, 15); await df.confirmar(req.body?.codigo); await painel.anotar('Ligou a verificação em duas etapas'); res.json({ ok: true }); });
-api.post('/admin/2fa/desligar', async (req, res) => { contas.limite('2fa:' + req.quem.usuario.id, 10, 15); await df.desligar(req.body?.codigo); await painel.anotar('Desligou a verificação em duas etapas'); res.json({ ok: true }); });
+/* código por e-mail na entrada e cópia do banco */
+api.get('/admin/2fa', (req, res) => res.json(df.situacao()));
 api.get('/admin/copia.json', async (req, res) => { contas.limite('copia', 6, 60); await painel.anotar('Baixou a cópia de segurança do banco'); await baixarCopia(res); });
 api.post('/admin/produtos', async (req, res) => res.json(await cob.enviarProdutos()));
 api.post('/admin/vendas/:codigo/cancelar', async (req, res) => { await cob.donoCancelar(req.params.codigo); await painel.anotar(`Cancelou a venda ${req.params.codigo}`, await empresaDe(req.params.codigo)); res.json({ ok: true }); });
