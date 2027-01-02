@@ -19,7 +19,7 @@ def js(rel):
     return (ROOT / rel).read_text(encoding='utf-8').replace('</script', '<\\/script')
 
 # bibliotecas
-for lib in ('vendor/qrcode.min.js', 'vendor/jspdf.umd.min.js', 'app/nuvem.js', 'app/animacoes.js', 'app/interacoes.js'):
+for lib in ('vendor/qrcode.min.js', 'vendor/jspdf.umd.min.js', 'app/nuvem.js', 'app/animacoes.js', 'app/interacoes.js', 'app/passeio.js'):
     tag = f'<script src="{lib}"></script>'
     assert tag in html, tag
     html = html.replace(tag, '<script>' + js(lib) + '</script>')
@@ -33,7 +33,7 @@ old = "const s=document.createElement('script');s.src='vendor/jsQR.min.js';"
 assert old in html
 html = html.replace(old, "const s=document.createElement('script');s.text=document.getElementById('jsqr-src').textContent;document.head.appendChild(s);ok();return;")
 # mapa de imagens usado pelo app (RIMG)
-imgs = sorted(p.name for p in (ROOT / 'img').iterdir() if p.suffix in ('.jpg', '.png'))
+imgs = sorted(p.name for p in (ROOT / 'img').iterdir() if p.suffix in ('.jpg', '.png', '.webp'))
 imgmap = 'const IMG={' + ','.join(f"'img/{n}':'{data_url('img/' + n)}'" for n in imgs) + '};'
 html = html.replace("\n'use strict';\n", "\n'use strict';\n" + imgmap + '\n', 1)
 # referências diretas em HTML e CSS (não mexe nas URLs absolutas de compartilhamento)

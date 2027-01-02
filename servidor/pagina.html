@@ -499,6 +499,26 @@ a[aria-disabled=true]{opacity:.65;cursor:default}
 .qrl{position:relative}.qrl .an{position:absolute;inset:-10px;pointer-events:none}.label .qrl{margin:22px auto}.label #lerqr{margin-top:12px}
 .so{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #phone>*{transition:opacity .25s}#phone.lendo>*{opacity:0}#phone.lendo::after{content:"Lendo o QR Code...";position:absolute;inset:0;display:grid;place-items:center;font-size:16px;font-weight:700;color:#0d2236}
+/* mais interações (app/passeio.js) */
+.pframe{touch-action:pan-y}.hpin{z-index:2}#lente{--r:clamp(58px,8vw,100px);position:absolute;inset:10px;pointer-events:none;opacity:0;transition:opacity .25s;z-index:1}.comlente #lente{opacity:1}.comlente .varre{opacity:0}.varre{transition:opacity .25s}
+#lente .lx{position:absolute;inset:0;clip-path:circle(var(--r) at var(--x,50%) var(--y,50%));background:#06121e}#lente img{display:block;width:100%;height:100%;filter:grayscale(1) invert(1) contrast(1.35) sepia(1) hue-rotate(165deg) saturate(2.4)}
+#lente .la{position:absolute;left:var(--x,50%);top:var(--y,50%);width:calc(var(--r)*2);height:calc(var(--r)*2);translate:-50% -50%;border-radius:50%;border:4px solid var(--yel);box-shadow:0 12px 30px rgba(0,0,0,.45),inset 0 0 24px rgba(0,0,0,.5)}
+#lentet{position:absolute;translate:-50% 0;background:#0d2236;color:#fff;border-radius:8px;padding:5px 10px;font-size:13px;white-space:nowrap;z-index:3;pointer-events:none;opacity:0}.comlente #lentet{opacity:1}#lentet[hidden]{display:none}#lentet i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}
+.etf{margin:0 0 18px;max-width:420px}.etf label{display:block;font-weight:600;margin-bottom:6px}.etf input{width:100%}#etn,#dianome{overflow-wrap:anywhere}
+.avp{list-style:none;margin:20px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.avp li{position:relative;border:1px solid var(--line);border-radius:12px;padding:14px;opacity:.35;transition:opacity .4s,border-color .4s}.avp li.on{opacity:1;border-color:var(--nv)}
+.avp li:not(:last-child)::after{content:"";position:absolute;left:100%;top:60px;width:16px;height:3px;background:var(--yel);transform:scaleX(0);transform-origin:0 50%;transition:transform .5s}.avp li.on:not(:last-child)::after{transform:scaleX(1)}
+.avf{height:96px;display:grid;place-items:center;margin-bottom:10px}.avf img{width:100%;height:96px;object-fit:cover;border-radius:8px}.avf .an{width:96px;height:96px}.avok{width:60px;height:60px;border-radius:50%;background:#2f8c50;color:#fff;display:grid;place-items:center;font-size:30px;font-weight:700;scale:.6;transition:scale .5s cubic-bezier(.34,1.5,.64,1)}.on .avok{scale:1}.avp b{font-size:17px}.avp p{margin:4px 0 0;font-size:15px}
+#avops [aria-pressed=true]{background:var(--yel);color:#111;border-color:#111}
+@media(max-width:820px){.avp{grid-template-columns:1fr;gap:12px}.avp li{display:grid;grid-template-columns:72px 1fr;column-gap:14px;align-content:center}.avf{grid-row:1/3;height:72px;margin:0}.avf img{height:72px}.avf .an{width:72px;height:72px}.avok{width:46px;height:46px;font-size:22px}.avp li b{align-self:end}.avp li:not(:last-child)::after{left:49px;top:100%;width:3px;height:12px;transform:scaleY(0);transform-origin:50% 0}.avp li.on:not(:last-child)::after{transform:scaleY(1)}}
+.dia{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}.diap{position:relative;aspect-ratio:4/3;border-radius:16px;overflow:hidden;background:#94c8e8}.diap>.an,#diafoto,#dialuz{position:absolute;inset:0}#diafoto img{display:block;width:100%;height:100%}
+#dialuz{pointer-events:none;mix-blend-mode:screen;opacity:0;background:radial-gradient(11% 13% at 54% 67%,rgba(255,196,92,.75),transparent),radial-gradient(13% 13% at 29% 58%,rgba(255,196,92,.7),transparent),radial-gradient(12% 11% at 77% 53%,rgba(255,196,92,.6),transparent),radial-gradient(13% 13% at 20% 27%,rgba(255,214,130,.55),transparent),radial-gradient(17% 12% at 50% 43%,rgba(60,190,255,.5),transparent)}
+#diapins span{position:absolute;translate:-50% -50%;width:clamp(24px,3.4vw,38px);aspect-ratio:1;border-radius:50%;background:var(--c);border:3px solid #fff;color:#fff;font-weight:800;font-size:clamp(13px,1.6vw,18px);display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.4);transition:background .3s,opacity .3s}#diapins [data-e=vai]{opacity:0}
+@media(prefers-reduced-motion:no-preference){#diapins [data-e=faz]::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:3px solid #ffe600;animation:pp 1.4s ease-out infinite}}
+.diah{position:absolute;left:12px;bottom:12px;background:#0d2236;color:#fff;border-radius:8px;padding:4px 12px;font-size:clamp(20px,2.6vw,30px);font-variant-numeric:tabular-nums}.dianm:empty{display:none}.dianm{position:absolute;right:12px;top:12px;max-width:58%;background:rgba(13,34,54,.85);color:#fff;border-radius:8px;padding:4px 10px;font-size:13px}
+.diac{display:flex;gap:16px;align-items:center;margin-top:14px}.diac .btn{min-width:150px}.diac input{flex:1;min-width:0;padding:0;border:0;background:none;min-height:44px;accent-color:var(--nv)}@media(max-width:480px){.diac{flex-wrap:wrap}.diac input{flex-basis:100%;order:-1}.diac .btn{width:100%}}
+#dian{display:block;font-size:20px;margin-bottom:8px}#dialista{list-style:none;margin:16px 0 0;padding:0;min-height:392px}#dialista li{display:flex;gap:12px;padding:10px 0 10px 12px;border-left:5px solid var(--c);margin-bottom:10px;background:var(--pan);border-radius:0 8px 8px 0}#dialista small{font-variant-numeric:tabular-nums;min-width:44px;padding-top:2px}#dialista b{display:block}#dialista em{display:block;font-style:normal;font-weight:600;font-size:14px}@media(max-width:860px){.dia{grid-template-columns:1fr}}
+.ts{margin-top:20px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:clamp(18px,3vw,30px);min-height:230px}.ts h3{font-size:clamp(20px,2.4vw,27px);color:#fff;margin:6px 0 20px;outline:0}.ts small{color:#cfe0f0}.ts .btn{min-width:110px}.ts .lk{color:#fff}@media(max-width:480px){.ts .row [data-ts]{flex:1;min-width:0;padding-inline:8px}}.tsb{display:flex;gap:6px;margin-bottom:16px}.tsb i{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.18)}.tsb .ok{background:#2f9e5a}.tsb .on{background:var(--yel)}
+.tsr{display:grid;grid-template-columns:auto 1fr;gap:clamp(18px,3vw,36px)}.tsn{text-align:center}.tsn b{display:block;font-size:clamp(54px,8vw,84px);line-height:1;color:var(--yel);min-width:1.7em}.tsr ul{margin:0 0 20px;padding-left:20px}.tsr li{margin:6px 0}.tsr li a{color:#fff}@media(max-width:600px){.tsr{grid-template-columns:1fr}.tsn{text-align:left}}
 /* interações (app/interacoes.js) */
 .pxr em{white-space:nowrap}#idxn{white-space:nowrap;background:var(--yel);color:#111;border-radius:6px;padding:2px 8px}#idxn:empty{display:none}
 #lido{position:absolute;left:0;right:0;bottom:-2px;height:3px;background:var(--yel);transform:scaleX(0);transform-origin:0 50%}
@@ -562,8 +582,8 @@ a[aria-disabled=true]{opacity:.65;cursor:default}
         <ul class="ticks"><li>Você liga só os ambientes que o condomínio tem</li><li>QR Code em cada ambiente</li><li>Foto carimbada com área, data e hora</li><li>Conferência do zelador no local</li><li>Índice de limpeza de 0 a 100 e relatórios em PDF</li></ul>
       </div>
       <div class="plan">
-        <div class="tog"><span class="on">Raio-X ao vivo</span><span>Toque nos números para ver cada ambiente</span></div>
-        <div class="pframe"><div id="plan"></div><div class="an varre" id="varre" data-an="varredura" aria-hidden="true"></div></div><div class="pcard" id="pcard" aria-live="polite"></div>
+        <div class="tog"><span class="on">Raio-X ao vivo</span><span>Passe o mouse ou o dedo</span></div>
+        <div class="pframe"><div id="plan"></div><div class="an varre" id="varre" data-an="varredura" aria-hidden="true"></div><div id="lente" aria-hidden="true"><div class="lx"><img alt=""></div><span class="la"></span></div><span id="lentet" aria-hidden="true" hidden></span></div><div class="pcard" id="pcard" aria-live="polite"></div>
         <div class="plegend"><span><i style="background:#2f8c50"></i>Em dia</span><span><i style="background:#2864b4"></i>Aguardando o zelador</span><span><i style="background:#c87d14"></i>Com ressalva ou vencendo</span><span><i style="background:#be3228"></i>Atrasado ou refazer</span></div>
       </div>
     </div>
@@ -610,11 +630,20 @@ a[aria-disabled=true]{opacity:.65;cursor:default}
         <h2 style="font-size:clamp(28px,3.2vw,40px);font-weight:600">A etiqueta mostra o serviço, o responsável e a última limpeza</h2>
         <p class="mut">Qualquer pessoa que aponta a câmera vê na hora a situação daquele local. O morador também pode avisar um problema por ali, com foto e sem cadastro.</p>
         <p class="mut">Quando o serviço é registrado lendo o QR, o relatório mostra que a pessoa estava no local. Se for registrado pela lista, fica marcado como sem QR.</p>
+        <div class="etf"><label for="etnome">Veja a etiqueta com o nome do seu condomínio</label><input type="text" id="etnome" maxlength="40" autocomplete="off" placeholder="Ex.: Residencial das Flores"></div>
         <a class="btn dk" href="#qr/a-pis">Abrir a página da piscina</a>
         <figure class="qrph"><img src="img/qr.jpg" alt="Funcionária lendo o QR Code da área com o celular"><figcaption>Leitura no local: o registro sai com data, hora e foto.</figcaption></figure>
       </div>
-      <div class="label" aria-label="Exemplo de etiqueta"><div class="lt">RAIO-X LIMPEZA</div><div class="lb"><small>Residencial Jardim das Palmeiras</small><b>Piscina</b><div class="qrb qrl"><div id="siteqr"></div><div class="an" id="leitura" data-an="leitura" aria-hidden="true"></div></div><small>Aponte a câmera para ver o checklist, o responsável e a última limpeza.</small><button type="button" class="btn pri wide" id="lerqr">Simular a leitura</button><span class="so" id="lerst" role="status"></span></div></div>
+      <div class="label" aria-label="Exemplo de etiqueta"><div class="lt">RAIO-X LIMPEZA</div><div class="lb"><small id="etn">Residencial Jardim das Palmeiras</small><b>Piscina</b><div class="qrb qrl"><div id="siteqr"></div><div class="an" id="leitura" data-an="leitura" aria-hidden="true"></div></div><small>Aponte a câmera para ver o checklist, o responsável e a última limpeza.</small><button type="button" class="btn pri wide" id="lerqr">Simular a leitura</button><span class="so" id="lerst" role="status"></span></div></div>
       <div class="phone" aria-label="Página da área no celular"><div class="scr" id="phone"></div></div>
+    </div>
+  </section>
+
+  <section class="band" id="avise" style="padding-top:0">
+    <div class="in">
+      <h2 style="font-size:clamp(24px,2.6vw,32px);font-weight:600;margin:0 0 6px">O que acontece quando o morador avisa</h2><p class="mut" style="margin:0 0 14px">Escolha um problema e acompanhe o caminho até a solução.</p>
+      <div class="row" id="avops" role="group" aria-label="Problema avisado"></div>
+      <ol class="avp" id="avpas"></ol><span class="so" id="avst" role="status"></span>
     </div>
   </section>
 
@@ -626,6 +655,17 @@ a[aria-disabled=true]{opacity:.65;cursor:default}
         <article><img src="img/zelador.jpg" alt="Zelador lendo um QR Code com o celular"><div><h3>Zelador</h3><ul><li>Lista do que está esperando conferência</li><li>Lê o QR no local e aprova ou manda refazer</li><li>Registra falta de material, conserto e descarte errado</li><li>Envia o relatório do dia pelo WhatsApp</li></ul><a class="btn sm pri" href="#zl/conf" data-act="demo" data-id="zel">Abrir o app do zelador</a></div></article>
         <article><img src="img/piso.jpg" alt="Funcionária da limpeza passando mop no hall"><div><h3>Equipe e terceirizadas</h3><ul><li>Tarefas do dia em ordem de horário</li><li>Checklist simples com fotos de antes e depois</li><li>Aviso do que voltou para refazer</li><li>Empresa contratada de vidros ou de faxina também registra</li></ul><a class="btn sm pri" href="#eq/hoje" data-act="demo" data-id="p1">Abrir o app da equipe</a></div></article>
         <article><img src="img/piscina.jpg" alt="Piscina de condomínio limpa"><div><h3>Morador</h3><ul><li>Vê no QR quando o local foi limpo e por quem</li><li>Avisa um problema com foto em poucos toques</li><li>Mais transparência, menos reclamação no grupo</li></ul><a class="btn sm" href="#qr/a-pis">Ver a página da piscina</a></div></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="dia">
+    <div class="in">
+      <div class="sh2"><div><span class="tagy">Um dia no condomínio</span><h2>Arraste o relógio e veja a limpeza acontecer</h2><p>Das 6 da manhã às 10 da noite: a equipe limpa, o zelador confere e o que não ficou bom volta para refazer.</p></div></div>
+      <div class="dia">
+        <div><div class="diap" id="diapalco"><div class="an" id="diaceu" data-an="dia" data-manual aria-hidden="true"></div><div id="diafoto"><img alt="Condomínio com piscina, academia, salão de jogos e hall ao longo do dia" width="1200" height="900"></div><div id="dialuz" aria-hidden="true"></div><div id="diapins" aria-hidden="true"></div><b class="diah" id="diah">06:00</b><span class="dianm" id="dianome"></span></div>
+          <div class="diac"><button type="button" class="btn pri" id="diapl">Passar o dia</button><input type="range" id="diasl" min="360" max="1320" step="5" value="360" aria-label="Hora do dia"></div></div>
+        <div><b id="dian"></b><div class="fxb"><i id="diab"></i></div><ol id="dialista"></ol></div>
       </div>
     </div>
   </section>
@@ -649,6 +689,10 @@ a[aria-disabled=true]{opacity:.65;cursor:default}
       </div>
       <div class="card" id="sitegauge" style="min-width:300px;margin:0"></div>
     </div>
+  </section>
+
+  <section class="band hero2" id="testerapido">
+    <div class="in" style="display:block;max-width:860px"><span class="tagy">Teste rápido</span><h2 style="color:#fff">Como está o controle da limpeza no seu condomínio?</h2><div class="ts" id="teste"></div></div>
   </section>
 
   <section class="band alt" id="planos">
@@ -704,6 +748,7 @@ a[aria-disabled=true]{opacity:.65;cursor:default}
 <script src="app/nuvem.js"></script>
 <script src="app/animacoes.js"></script>
 <script src="app/interacoes.js"></script>
+<script src="app/passeio.js"></script>
 <script>
 'use strict';
 /* ---------- utilidades ---------- */
@@ -992,7 +1037,7 @@ function siteR(){if(!ui.pin)ui.pin='a-pis';$('plan').innerHTML=planSVG();$('pcar
   return `<article><div class="im" style="background-image:url('${esc(RIMG(SVCIMG[k]))}')"><h3>${ciHTML(k)}${esc(c.n)}</h3></div><div class="bd"><ul>${u.slice(0,4).map(([n,f])=>`<li><span>${esc(n)}</span><small>${esc(f.replace(/, até.*$/,'').replace(/^Todo dia$/,'diário').replace(/^Todo dia (\d+) do mês$/,'dia $1 do mês'))}</small></li>`).join('')}</ul></div></article>`}).join('');
  $('ambgrid').innerHTML=MODELOS.map(m=>`<figure role="button" tabindex="0" aria-label="Ver o checklist: ${esc(m.n)}" data-amv="${esc(m.n)}"><img src="${esc(RIMG(m.img))}" alt="${esc(m.n)}"><figcaption>${esc(m.n.replace('Churrasqueira e espaço gourmet','Espaço gourmet').replace('Coworking e sala de estudos','Coworking'))}<small>${m.g==='lazer'?'opcional':m.g==='ext'?'externa':'básico'}</small></figcaption></figure>`).join('');$('siteqr').innerHTML=qrSVG(BASE()+'#qr/a-pis');$('phone').innerHTML=phoneHTML();if(!$('sim').firstChild)simR();
  $('sitegauge').innerHTML=`<h3 style="margin:0 0 4px">Condomínio de demonstração</h3><small>Últimos 7 dias · ${c.tot} serviços previstos hoje</small>${gauge2(v7)}`;
- document.title='Raio-X Limpeza · O raio-x da limpeza do seu condomínio';ANI.site();INT.site()}
+ document.title='Raio-X Limpeza · O raio-x da limpeza do seu condomínio';ANI.site();INT.site();PAS.site()}
 
 /* ---------- ADMINISTRAÇÃO ---------- */
 const SI={amb:'<path d="M4 7h10M4 17h6M18 7h2M14 17h6"/><circle cx="16" cy="7" r="2.5"/><circle cx="12" cy="17" r="2.5"/>',painel:'<path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/>',areas:'<path d="M3 21V8l9-5l9 5v13M9 21v-6h6v6"/>',equipe:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.3-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.9.7 3.1 2.4 3.5 5.2"/>',registros:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',ocorr:'<path d="M12 3l9 16H3zM12 10v4M12 17v.5"/>',relat:'<path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3"/>',etiq:'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2"/>',config:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>'};
