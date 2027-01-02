@@ -1,0 +1,7 @@
+<svg id="dia-1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" shape-rendering="geometricPrecision" text-rendering="geometricPrecision">
+<style>
+#dia-2{animation:dia-2_f_p 16000ms linear 1 normal forwards}@keyframes dia-2_f_p{0%{fill:#f4b88a}15.625%{fill:#94c8e8}59.375%{fill:#78b8e2}75%{fill:#e88a60}86.25%{fill:#16324d}100%{fill:#16324d}}
+#dia-3_to{animation:dia-3_to_to 16000ms linear 1 normal forwards}@keyframes dia-3_to_to{0%{offset-distance:0%}81.25%{offset-distance:100%}100%{offset-distance:100%}}
+#dia-4_to{animation:dia-4_to_to 16000ms linear 1 normal forwards}@keyframes dia-4_to_to{0%{transform:translate(130px,270px)}80%{transform:translate(130px,270px);animation-timing-function:cubic-bezier(0.16,1,0.3,1)}100%{transform:translate(170px,60px)}}
+</style>
+<rect id="dia-2" width="800" height="600" fill="#f4b88a"/><g id="dia-3_to" style="offset-path:path('M40,230C220,-40,600,-60,880,330');offset-rotate:0deg"><ellipse rx="30" ry="30" fill="#ffe600" stroke="#fff4aa" stroke-width="14" stroke-opacity="0.5"/></g><g id="dia-4_to" transform="translate(130,270)"><ellipse rx="20" ry="20" fill="#e8eef4"/></g></svg>
